@@ -1,0 +1,50 @@
+import { IsString, IsNotEmpty, IsOptional, IsEnum, IsUUID, IsDateString } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { TaskStatus } from '../../../common/constants/status.enum';
+
+export class CreateTaskDto {
+  @ApiProperty()
+  @IsUUID()
+  internId: string;
+
+  @ApiProperty()
+  @IsUUID()
+  mentorId: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiProperty()
+  @IsDateString()
+  dueDate: string;
+
+  @ApiProperty({ required: false, default: 'medium' })
+  @IsString()
+  @IsOptional()
+  priority?: string;
+}
+
+export class UpdateTaskDto extends CreateTaskDto {
+  @ApiProperty({ enum: TaskStatus, required: false })
+  @IsEnum(TaskStatus)
+  @IsOptional()
+  status?: TaskStatus;
+}
+
+export class CreateTaskCommentDto {
+  @ApiProperty()
+  @IsUUID()
+  taskId: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  content: string;
+}

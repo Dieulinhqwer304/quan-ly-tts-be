@@ -13,12 +13,14 @@ import { RecruitmentPlanController } from './controllers/recruitment-plan.contro
 import { JobPositionController } from './controllers/job-position.controller';
 import { CandidateController } from './controllers/candidate.controller';
 import { InterviewController } from './controllers/interview.controller';
+import { OnboardingController } from './controllers/onboarding.controller';
 
 import { MentorRequestService } from './services/mentor-request.service';
 import { RecruitmentPlanService } from './services/recruitment-plan.service';
 import { JobPositionService } from './services/job-position.service';
 import { CandidateService } from './services/candidate.service';
 import { InterviewService } from './services/interview.service';
+import { OnboardingService } from './services/onboarding.service';
 
 @Module({
   imports: [
@@ -38,14 +40,23 @@ import { InterviewService } from './services/interview.service';
     JobPositionController,
     CandidateController,
     InterviewController,
+    OnboardingController,
   ],
-  providers: [MentorRequestService, RecruitmentPlanService, JobPositionService, CandidateService, InterviewService],
+  providers: [
+    MentorRequestService,
+    RecruitmentPlanService,
+    JobPositionService,
+    CandidateService,
+    InterviewService,
+    OnboardingService,
+  ],
   exports: [
     MentorRequestService,
     RecruitmentPlanService,
     JobPositionService,
     CandidateService,
     InterviewService,
+    OnboardingService,
     TypeOrmModule,
   ],
 })

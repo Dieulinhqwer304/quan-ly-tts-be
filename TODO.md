@@ -1,0 +1,70 @@
+# PROJECT TODO LIST - TTS LEARNING SYSTEM
+
+Quản lý tiến độ triển khai các module backend.
+
+**Ký hiệu:**
+
+- [V] : Hoàn thiện (Entities, DTO, Service, Controller, Module registration)
+- [T] : Đang thực hiện (Cần thêm logic chuyên sâu hoặc fix bugs)
+- [x] : Chưa bắt đầu
+
+---
+
+## 🔐 1. AUTHENTICATION & AUTHORIZATION
+
+- [V] Entities (User, Role, Permission)
+- [V] JWT Authentication System (Login, Register)
+- [V] Role-Based Access Control (RBAC) Guards
+- [V] Users CRUD
+- [x] Social Login (Google/GitHub) - _Optional_
+
+## 💼 2. RECRUITMENT MODULE
+
+- [V] Mentor Requests CRUD
+- [V] Recruitment Plans CRUD
+- [V] Job Positions CRUD (Auto-code JOB-xxx)
+- [V] Candidate CRUD (Hồ sơ ứng viên)
+- [V] Interview Management (Lịch phỏng vấn)
+- [V] Onboarding CRUD (Quy trình nhận việc)
+- [x] Onboarding Step Automation logic (Tự động hóa các bước)
+- [x] Auto-convert Candidate to Intern logic
+
+## 🎓 3. TRAINING MODULE
+
+- [V] Intern Management (Auto-code ITS-xxx)
+- [V] Learning Path CRUD (Lộ trình học tập)
+- [V] Training Modules CRUD
+- [V] Module Content & Quizzes CRUD
+- [x] Quiz Attempt logic (Nộp bài & Chấm điểm tự động)
+- [V] Task & Mentorship CRUD
+- [x] Task status workflow logic (Review/Rework)
+
+## 📊 4. EVALUATION & REPORTING
+
+- [V] Intern Reports (Weekly/Monthly)
+- [V] Evaluation Management
+- [V] Auto-calculate Overall Score logic
+- [x] Final Review & Decision logic (Hire/End program)
+
+## ⚙️ 5. SYSTEM MODULE
+
+- [V] Notification System (Internal)
+- [V] Email Templates & Logging
+- [V] Audit Logs (Read-only CRUD)
+- [V] System Settings (Dynamic Config)
+- [T] File Upload Management (Cần implement Multer/S3)
+
+---
+
+## 🛠️ 6. INFRASTRUCTURE & TOOLS
+
+- [V] Base Entity & Base Service Generic
+- [V] Database Connection (PostgreSQL TypeORM)
+- [V] Swagger Documentation Setup
+- [x] Database Migrations (Cần generate file migration thực tế)
+- [x] Seed Data (Roles, Admin, Templates)
+- [x] Unit Tests & E2E Tests
+
+---
+
+**Cập nhật lần cuối:** 17/02/2025 19:42 (ICT)

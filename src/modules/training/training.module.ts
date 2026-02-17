@@ -11,12 +11,16 @@ import { InternProgress } from './entities/intern-progress.entity';
 import { Task } from './entities/task.entity';
 import { TaskComment } from './entities/task-comment.entity';
 
+import { InternController } from './controllers/intern.controller';
+import { LearningPathController } from './controllers/learning-path.controller';
+import { TaskController } from './controllers/task.controller';
+import { TrainingContentController } from './controllers/content.controller';
+
 import { InternService } from './services/intern.service';
 import { LearningPathService } from './services/learning-path.service';
 import { TrainingModuleService } from './services/module.service';
-
-import { InternController } from './controllers/intern.controller';
-import { LearningPathController } from './controllers/learning-path.controller';
+import { TaskService } from './services/task.service';
+import { QuizService, ModuleContentService } from './services/content.service';
 
 @Module({
   imports: [
@@ -33,8 +37,23 @@ import { LearningPathController } from './controllers/learning-path.controller';
       TaskComment,
     ]),
   ],
-  controllers: [InternController, LearningPathController],
-  providers: [InternService, LearningPathService, TrainingModuleService],
-  exports: [InternService, LearningPathService, TrainingModuleService, TypeOrmModule],
+  controllers: [InternController, LearningPathController, TaskController, TrainingContentController],
+  providers: [
+    InternService,
+    LearningPathService,
+    TrainingModuleService,
+    TaskService,
+    QuizService,
+    ModuleContentService,
+  ],
+  exports: [
+    InternService,
+    LearningPathService,
+    TrainingModuleService,
+    TaskService,
+    QuizService,
+    ModuleContentService,
+    TypeOrmModule,
+  ],
 })
 export class TrainingModule {}
