@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Evaluation } from '../entities/evaluation.entity';
+import { CreateEvaluationDto, UpdateEvaluationDto } from '../dto/evaluation.dto';
 
 @Injectable()
 export class EvaluationService extends BaseService<Evaluation> {
@@ -14,26 +15,27 @@ export class EvaluationService extends BaseService<Evaluation> {
   }
 
   // Logic tính điểm overallScore tự động
-  async create(data: any): Promise<Evaluation> {
-    data.overallScore = this.calculateOverallScore(data);
-    return super.create(data);
+  async create(data: CreateEvaluationDto): Promise<Evaluation> {
+    const overallScore = this.calculateOverallScore(data);
+    return super.create({ ...data, overallScore } as any);
   }
 
-  async update(id: string, data: any): Promise<Evaluation> {
+  async update(id: string, data: UpdateEvaluationDto): Promise<Evaluation> {
     if (data.technicalScore || data.attitudeScore || data.teamworkScore || data.progressScore) {
       const evaluation = await this.findOne(id);
       const mergedData = { ...evaluation, ...data };
-      data.overallScore = this.calculateOverallScore(mergedData);
+      const overallScore = this.calculateOverallScore(mergedData);
+      return super.update(id, { ...data, overallScore } as any);
     }
-    return super.update(id, data);
+    return super.update(id, data as any);
   }
 
   private calculateOverallScore(data: any): number {
     const scores = [
-      data.technicalScore || 0,
-      data.attitudeScore || 0,
-      data.teamworkScore || 0,
-      data.progressScore || 0,
+      Number(data.technicalScore) || 0,
+      Number(data.attitudeScore) || 0,
+      Number(data.teamworkScore) || 0,
+      Number(data.progressScore) || 0,
     ];
     return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
   }

@@ -4,8 +4,6 @@ import { MentorRequestService } from '../services/mentor-request.service';
 import { CreateMentorRequestDto, UpdateMentorRequestDto } from '../dto/mentor-request.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Recruitment - Mentor Requests')
 @ApiBearerAuth()

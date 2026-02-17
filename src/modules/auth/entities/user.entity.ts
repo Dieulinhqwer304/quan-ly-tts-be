@@ -1,7 +1,7 @@
 import { Entity, Column, ManyToMany, JoinTable, OneToOne } from 'typeorm';
-import { BaseEntity } from '../../../common/entities/base.entity';
+import { BaseEntity } from '@/common/entities/base.entity';
 import { Role } from './role.entity';
-import { UserStatus } from '../../../common/constants/roles.enum';
+import { UserStatus } from '@/common/constants/roles.enum';
 
 @Entity('users')
 export class User extends BaseEntity {

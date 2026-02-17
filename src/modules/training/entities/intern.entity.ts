@@ -1,12 +1,12 @@
 import { Entity, Column, ManyToOne, JoinColumn, OneToMany, OneToOne } from 'typeorm';
-import { BaseEntity } from '../../../common/entities/base.entity';
-import { User } from '../../auth/entities/user.entity';
-import { InternStage, InternStatus } from '../../../common/constants/status.enum';
-import { Candidate } from '../../recruitment/entities/candidate.entity';
+import { BaseEntity } from '@/common/entities/base.entity';
+import { User } from '@/modules/auth/entities/user.entity';
+import { InternStage, InternStatus } from '@/common/constants/status.enum';
+import { Candidate } from '@/modules/recruitment/entities/candidate.entity';
 import { InternProgress } from './intern-progress.entity';
 import { Task } from './task.entity';
-import { Evaluation } from '../../evaluation/entities/evaluation.entity';
-import { Report } from '../../evaluation/entities/report.entity';
+import { Evaluation } from '@/modules/evaluation/entities/evaluation.entity';
+import { Report } from '@/modules/evaluation/entities/report.entity';
 
 @Entity('interns')
 export class Intern extends BaseEntity {

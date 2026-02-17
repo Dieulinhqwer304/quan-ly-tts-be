@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Intern } from '../entities/intern.entity';
+import { CreateInternDto } from '../dto/intern.dto';
 
 @Injectable()
 export class InternService extends BaseService<Intern> {
@@ -13,9 +14,9 @@ export class InternService extends BaseService<Intern> {
     super(internRepository);
   }
 
-  async create(data: any): Promise<Intern> {
+  async create(data: CreateInternDto): Promise<Intern> {
     const count = await this.internRepository.count();
-    data.code = `ITS-${(count + 1).toString().padStart(3, '0')}`;
-    return super.create(data);
+    const code = `ITS-${(count + 1).toString().padStart(3, '0')}`;
+    return super.create({ ...data, code } as any);
   }
 }

@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import configuration from './common/configs/configuration';
-import { FeatureAuthzModule } from './modules/feature-auth/feature-auth.module';
 import { DatabaseModule } from './common/databases/database.module';
 import { DatabaseType } from './common/databases/types/database.type';
 import { AuthModule } from './modules/auth/auth.module';

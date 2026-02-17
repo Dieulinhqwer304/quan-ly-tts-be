@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SystemSettingService } from '../services/system-setting.service';
 import { CreateSystemSettingDto, UpdateSystemSettingDto } from '../dto/system-setting.dto';
@@ -30,7 +30,6 @@ export class SystemSettingController {
   @Get(':key')
   @ApiOperation({ summary: 'Lấy cấu hình theo Key' })
   findOne(@Param('key') key: string) {
-    // Lưu ý: findOne của BaseService nhận ID, ở đây ta có thể override hoặc tìm theo key
     return this.service.findAll({ where: { key } as any });
   }
 
