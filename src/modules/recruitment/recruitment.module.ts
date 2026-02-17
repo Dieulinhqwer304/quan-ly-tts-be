@@ -8,6 +8,18 @@ import { Interview } from './entities/interview.entity';
 import { Onboarding } from './entities/onboarding.entity';
 import { OnboardingStep } from './entities/onboarding-step.entity';
 
+import { MentorRequestController } from './controllers/mentor-request.controller';
+import { RecruitmentPlanController } from './controllers/recruitment-plan.controller';
+import { JobPositionController } from './controllers/job-position.controller';
+import { CandidateController } from './controllers/candidate.controller';
+import { InterviewController } from './controllers/interview.controller';
+
+import { MentorRequestService } from './services/mentor-request.service';
+import { RecruitmentPlanService } from './services/recruitment-plan.service';
+import { JobPositionService } from './services/job-position.service';
+import { CandidateService } from './services/candidate.service';
+import { InterviewService } from './services/interview.service';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -20,8 +32,21 @@ import { OnboardingStep } from './entities/onboarding-step.entity';
       OnboardingStep,
     ]),
   ],
-  controllers: [],
-  providers: [],
-  exports: [TypeOrmModule],
+  controllers: [
+    MentorRequestController,
+    RecruitmentPlanController,
+    JobPositionController,
+    CandidateController,
+    InterviewController,
+  ],
+  providers: [MentorRequestService, RecruitmentPlanService, JobPositionService, CandidateService, InterviewService],
+  exports: [
+    MentorRequestService,
+    RecruitmentPlanService,
+    JobPositionService,
+    CandidateService,
+    InterviewService,
+    TypeOrmModule,
+  ],
 })
 export class RecruitmentModule {}

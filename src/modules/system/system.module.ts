@@ -7,10 +7,17 @@ import { FileUpload } from './entities/file-upload.entity';
 import { AuditLog } from './entities/audit-log.entity';
 import { SystemSetting } from './entities/system-setting.entity';
 
+import { NotificationService } from './services/notification.service';
+import { EmailTemplateService } from './services/email-template.service';
+import { SystemSettingService } from './services/system-setting.service';
+
+import { EmailTemplateController } from './controllers/email-template.controller';
+import { SystemSettingController } from './controllers/system-setting.controller';
+
 @Module({
   imports: [TypeOrmModule.forFeature([Notification, EmailTemplate, EmailLog, FileUpload, AuditLog, SystemSetting])],
-  controllers: [],
-  providers: [],
-  exports: [TypeOrmModule],
+  controllers: [EmailTemplateController, SystemSettingController],
+  providers: [NotificationService, EmailTemplateService, SystemSettingService],
+  exports: [NotificationService, EmailTemplateService, SystemSettingService, TypeOrmModule],
 })
 export class SystemModule {}
