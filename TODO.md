@@ -64,6 +64,8 @@ Quản lý tiến độ triển khai các module backend.
 - [V] Base Entity & Base Service Generic
 - [V] Database Connection (PostgreSQL TypeORM)
 - [V] Swagger Documentation Setup
+- [V] Docker & Docker Compose Setup
+- [V] Environment Variables (.env) Setup
 - [x] Database Migrations (Cần generate file migration thực tế)
 - [x] Seed Data (Roles, Admin, Templates)
 - [x] Unit Tests & E2E Tests
