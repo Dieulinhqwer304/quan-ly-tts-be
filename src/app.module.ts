@@ -4,10 +4,11 @@ import configuration from './common/configs/configuration';
 import { FeatureAuthzModule } from './modules/feature-auth/feature-auth.module';
 import { DatabaseModule } from './common/databases/database.module';
 import { DatabaseType } from './common/databases/types/database.type';
-import { FeatureProductModule } from './modules/feature-product/feature-product.module';
-import { FeatureCustomerModule } from './modules/feature-customer/feature-customer.module';
-import { FeatureOrderModule } from './modules/feature-order/feature-order.module';
-import { FeatureReportModule } from './modules/feature-report/feature-report.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { RecruitmentModule } from './modules/recruitment/recruitment.module';
+import { TrainingModule } from './modules/training/training.module';
+import { EvaluationModule } from './modules/evaluation/evaluation.module';
+import { SystemModule } from './modules/system/system.module';
 import { SocketModule } from './providers/socket/socket.module';
 import { MailProviderModule } from './providers/mailer/mailer.module';
 
@@ -20,15 +21,15 @@ import { MailProviderModule } from './providers/mailer/mailer.module';
       expandVariables: true,
     }),
 
-    DatabaseModule.forRootAsync(DatabaseType.MONGODB, 'mongo.uri'),
+    DatabaseModule.forRootAsync(DatabaseType.POSTGRES, 'postgres.config'),
 
-    //- Main module
-    FeatureAuthzModule,
+    //- TTS Learning Modules
+    AuthModule,
+    RecruitmentModule,
+    TrainingModule,
+    EvaluationModule,
+    SystemModule,
 
-    FeatureProductModule,
-    FeatureCustomerModule,
-    FeatureOrderModule,
-    FeatureReportModule,
     SocketModule,
     MailProviderModule,
   ],
