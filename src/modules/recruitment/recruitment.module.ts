@@ -7,6 +7,7 @@ import { Candidate } from './entities/candidate.entity';
 import { Interview } from './entities/interview.entity';
 import { Onboarding } from './entities/onboarding.entity';
 import { OnboardingStep } from './entities/onboarding-step.entity';
+import { Role } from '../auth/entities/role.entity';
 
 import { MentorRequestController } from './controllers/mentor-request.controller';
 import { RecruitmentPlanController } from './controllers/recruitment-plan.controller';
@@ -38,6 +39,7 @@ import { forwardRef } from '@nestjs/common';
       Interview,
       Onboarding,
       OnboardingStep,
+      Role,
     ]),
     forwardRef(() => AuthModule),
     forwardRef(() => TrainingModule),
