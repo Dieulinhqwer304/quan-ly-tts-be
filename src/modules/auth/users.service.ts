@@ -16,23 +16,27 @@ export class UsersService {
     private roleRepository: Repository<Role>,
   ) {}
 
-  async create(registerDto: RegisterDto) {
-    const { email, password, fullName, phone } = registerDto;
+  async create(data: any) {
+    const { email, password, fullName, phone, avatarUrl, roles } = data;
 
     // Kiểm tra email tồn tại
     const existingUser = await this.userRepository.findOne({ where: { email } });
     if (existingUser) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException('Email đã tồn tại trong hệ thống rồi nhé!');
     }
 
     // Hash mật khẩu
     const salt = await bcrypt.genSalt();
     const passwordHash = await bcrypt.hash(password, salt);
 
-    // Mặc định gán role 'candidate' khi đăng ký mới
-    const defaultRole = await this.roleRepository.findOne({ where: { name: RoleName.CANDIDATE } });
-    if (!defaultRole) {
-      throw new NotFoundException('Default role NOT found. Please seed roles first.');
+    // Xử lý Roles: Nếu có truyền vào thì dùng, không thì lấy mặc định là 'candidate'
+    let assignedRoles = roles;
+    if (!assignedRoles || assignedRoles.length === 0) {
+      const defaultRole = await this.roleRepository.findOne({ where: { name: RoleName.CANDIDATE } });
+      if (!defaultRole) {
+        throw new NotFoundException('Không tìm thấy Role mặc định (candidate). Vui lòng seed dữ liệu Role trước nhé!');
+      }
+      assignedRoles = [defaultRole];
     }
 
     const user = this.userRepository.create({
@@ -40,7 +44,8 @@ export class UsersService {
       email,
       passwordHash,
       phone,
-      roles: [defaultRole],
+      avatarUrl,
+      roles: assignedRoles,
     });
 
     return await this.userRepository.save(user);

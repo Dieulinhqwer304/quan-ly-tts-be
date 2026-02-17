@@ -14,6 +14,7 @@ import { JobPositionController } from './controllers/job-position.controller';
 import { CandidateController } from './controllers/candidate.controller';
 import { InterviewController } from './controllers/interview.controller';
 import { OnboardingController } from './controllers/onboarding.controller';
+import { OnboardingStepController } from './controllers/onboarding-step.controller';
 
 import { MentorRequestService } from './services/mentor-request.service';
 import { RecruitmentPlanService } from './services/recruitment-plan.service';
@@ -21,6 +22,11 @@ import { JobPositionService } from './services/job-position.service';
 import { CandidateService } from './services/candidate.service';
 import { InterviewService } from './services/interview.service';
 import { OnboardingService } from './services/onboarding.service';
+import { OnboardingStepService } from './services/onboarding-step.service';
+
+import { AuthModule } from '../auth/auth.module';
+import { TrainingModule } from '../training/training.module';
+import { forwardRef } from '@nestjs/common';
 
 @Module({
   imports: [
@@ -33,6 +39,8 @@ import { OnboardingService } from './services/onboarding.service';
       Onboarding,
       OnboardingStep,
     ]),
+    forwardRef(() => AuthModule),
+    forwardRef(() => TrainingModule),
   ],
   controllers: [
     MentorRequestController,
@@ -41,6 +49,7 @@ import { OnboardingService } from './services/onboarding.service';
     CandidateController,
     InterviewController,
     OnboardingController,
+    OnboardingStepController,
   ],
   providers: [
     MentorRequestService,
@@ -49,6 +58,7 @@ import { OnboardingService } from './services/onboarding.service';
     CandidateService,
     InterviewService,
     OnboardingService,
+    OnboardingStepService,
   ],
   exports: [
     MentorRequestService,
@@ -57,6 +67,7 @@ import { OnboardingService } from './services/onboarding.service';
     CandidateService,
     InterviewService,
     OnboardingService,
+    OnboardingStepService,
     TypeOrmModule,
   ],
 })

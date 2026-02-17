@@ -94,3 +94,14 @@ export class CreateModuleContentDto {
   @IsOptional()
   durationMinutes?: number;
 }
+
+export class SubmitQuizDto {
+  @ApiProperty()
+  @IsUUID()
+  @IsNotEmpty()
+  quizId: string;
+
+  @ApiProperty({ example: { 'question-uuid': 'Option A' } })
+  @IsNotEmpty()
+  answers: Record<string, string>;
+}

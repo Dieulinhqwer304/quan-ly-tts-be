@@ -6,6 +6,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
 import { Roles, CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
+import { TaskStatus } from '../../../common/constants/status.enum';
 
 @ApiTags('Training - Tasks')
 @ApiBearerAuth()
@@ -35,12 +36,13 @@ export class TaskController {
     return { ...task, comments };
   }
 
-  @Patch(':id')
-  @ApiOperation({ summary: 'Cập nhật trạng thái/thông tin nhiệm vụ' })
-  update(@Param('id') id: string, @Body() dto: UpdateTaskDto) {
-    return this.service.update(id, dto);
+  @Patch(':id/status')
+  @ApiOperation({ summary: 'Cập nhật trạng thái nhiệm vụ (Intern/Mentor)' })
+  updateStatus(@Param('id') id: string, @Body('status') status: TaskStatus) {
+    return this.service.updateStatus(id, status);
   }
 
+  @Patch(':id')
   @Post(':id/comments')
   @ApiOperation({ summary: 'Thêm thảo luận mới vào nhiệm vụ' })
   addComment(@Param('id') id: string, @Body() dto: CreateTaskCommentDto, @CurrentUser() user: any) {

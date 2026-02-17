@@ -45,6 +45,15 @@ export class CandidateController {
     return this.service.update(id, dto);
   }
 
+  @Post(':id/convert-to-intern')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.ADMIN, RoleName.HR)
+  @ApiOperation({ summary: 'Chuyển đổi ứng viên thành thực tập sinh chính thức' })
+  convertToIntern(@Param('id') id: string, @Body('mentorId') mentorId: string) {
+    return this.service.convertToIntern(id, mentorId);
+  }
+
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -26,25 +26,28 @@ Quản lý tiến độ triển khai các module backend.
 - [V] Candidate CRUD (Hồ sơ ứng viên)
 - [V] Interview Management (Lịch phỏng vấn)
 - [V] Onboarding CRUD (Quy trình nhận việc)
-- [x] Onboarding Step Automation logic (Tự động hóa các bước)
-- [x] Auto-convert Candidate to Intern logic
+- [V] Onboarding Step Automation logic (Tự động hóa các bước)
+- [V] Auto-convert Candidate to Intern logic (Tự động tạo tài khoản & Intern)
 
 ## 🎓 3. TRAINING MODULE
 
 - [V] Intern Management (Auto-code ITS-xxx)
-- [V] Learning Path CRUD (Lộ trình học tập)
-- [V] Training Modules CRUD
-- [V] Module Content & Quizzes CRUD
-- [x] Quiz Attempt logic (Nộp bài & Chấm điểm tự động)
-- [V] Task & Mentorship CRUD
-- [x] Task status workflow logic (Review/Rework)
+- [V] Learning Path Entity & CRUD
+- [V] Training Modules (Stages) logic
+- [V] Training Content CRUD
+- [V] Exam/Quiz Management
+- [V] Quiz Attempt logic (Nộp bài & Tính điểm tự động)
+- [V] Task & Mentorship Management
+- [V] Task Workflow logic (To Do -> Review -> Rework)
+- [V] Comments system on Tasks
 
 ## 📊 4. EVALUATION & REPORTING
 
-- [V] Intern Reports (Weekly/Monthly)
-- [V] Evaluation Management
+- [V] Monthly/Weekly Evaluation system
+- [V] Scores calculation logic
+- [V] Final decision workflow (Official/Extend/End)
 - [V] Auto-calculate Overall Score logic
-- [x] Final Review & Decision logic (Hire/End program)
+- [V] Final Review & Decision logic (Hire/End program)
 
 ## ⚙️ 5. SYSTEM MODULE
 

@@ -5,6 +5,8 @@ import { BaseService } from '../../../common/services/base.service';
 import { Task } from '../entities/task.entity';
 import { TaskComment } from '../entities/task-comment.entity';
 
+import { TaskStatus } from '../../../common/constants/status.enum';
+
 @Injectable()
 export class TaskService extends BaseService<Task> {
   constructor(
@@ -16,19 +18,25 @@ export class TaskService extends BaseService<Task> {
     super(taskRepository);
   }
 
-  async addComment(taskId: string, userId: string, commentText: string) {
+  async updateStatus(id: string, status: TaskStatus): Promise<Task> {
+    const task = await this.findOne(id);
+    task.status = status;
+    return await this.taskRepository.save(task);
+  }
+
+  async addComment(taskId: string, userId: string, commentText: string): Promise<TaskComment> {
     const comment = this.commentRepository.create({
-      task: { id: taskId } as any,
-      user: { id: userId } as any,
+      taskId: taskId,
+      userId: userId,
       comment: commentText,
     });
     return await this.commentRepository.save(comment);
   }
 
-  async getComments(taskId: string) {
+  async getComments(taskId: string): Promise<TaskComment[]> {
     return await this.commentRepository.find({
-      where: { task: { id: taskId } as any },
-      relations: ['author'],
+      where: { taskId: taskId },
+      relations: ['user'],
       order: { createdAt: 'ASC' },
     });
   }

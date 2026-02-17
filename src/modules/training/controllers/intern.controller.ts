@@ -4,7 +4,7 @@ import { InternService } from '../services/intern.service';
 import { CreateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
+import { Roles, CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Training - Interns')
@@ -13,6 +13,14 @@ import { RoleName } from '../../../common/constants/roles.enum';
 @Controller('interns')
 export class InternController {
   constructor(private readonly service: InternService) {}
+
+  @Get('me/progress')
+  @Roles(RoleName.INTERN)
+  @ApiOperation({ summary: 'Lấy tiến độ học tập cá nhân (Dành cho TTS)' })
+  async getMyProgress(@CurrentUser() user: any) {
+    const intern = await this.service.findByUserId(user.id);
+    return this.service.getProgress(intern.id);
+  }
 
   @Post()
   @Roles(RoleName.ADMIN, RoleName.HR)
