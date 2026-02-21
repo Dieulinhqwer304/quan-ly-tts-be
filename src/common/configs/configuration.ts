@@ -34,4 +34,13 @@ export default () => ({
     user: process.env.MAILER_USER,
     pass: process.env.MAILER_PASS,
   },
+
+  minio: {
+    endpoint: process.env.MINIO_ENDPOINT || 'localhost',
+    port: parseInt(process.env.MINIO_PORT as string, 10) || 9000,
+    useSSL: process.env.MINIO_USE_SSL === 'true',
+    accessKey: process.env.MINIO_ACCESS_KEY,
+    secretKey: process.env.MINIO_SECRET_KEY,
+    bucket: process.env.MINIO_BUCKET || 'tts-learning',
+  },
 });

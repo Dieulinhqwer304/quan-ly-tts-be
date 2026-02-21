@@ -10,6 +10,7 @@ import { EvaluationModule } from './modules/evaluation/evaluation.module';
 import { SystemModule } from './modules/system/system.module';
 import { SocketModule } from './providers/socket/socket.module';
 import { MailProviderModule } from './providers/mailer/mailer.module';
+import { StorageModule } from './common/storage/storage.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { MailProviderModule } from './providers/mailer/mailer.module';
 
     DatabaseModule.forRootAsync(DatabaseType.POSTGRES, 'postgres.config'),
 
+    StorageModule,
     //- TTS Learning Modules
     AuthModule,
     RecruitmentModule,

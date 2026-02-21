@@ -38,6 +38,12 @@ Dưới đây là danh sách các API quan trọng cần được gọi từ ph�
 - [x] **Quyết định cuối cùng**:
   - `PATCH /evaluations/:id`: **(ĐÃ CÓ)** Chốt kết quả (Lên chính thức/Gia hạn/Kết thúc).
 
+## 📁 5. LƯU TRỮ (STORAGE)
+
+- [x] **Tải lên tài liệu/CV**:
+  - `POST /storage/upload`: **(ĐÃ CÓ)** Tải file lên hệ thống MinIO.
+  - `GET /storage/url/:fileName`: **(ĐÃ CÓ)** Lấy link xem file (có thời hạn).
+
 ---
 
 _Ghi chú: Tất cả các API nghiệp vụ quan trọng đã được triển khai logic hoàn chỉnh ở Backend. Các bạn Frontend có thể yên tâm sử dụng theo tài liệu Swagger nhé! 🚀🏆_

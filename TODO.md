@@ -55,7 +55,8 @@ Quản lý tiến độ triển khai các module backend.
 - [V] Email Templates & Logging
 - [V] Audit Logs (Read-only CRUD)
 - [V] System Settings (Dynamic Config)
-- [T] File Upload Management (Cần implement Multer/S3)
+- [V] Object Storage (MinIO) Integration
+- [V] File Upload Management (Middleware/Multer)
 
 ---
 
