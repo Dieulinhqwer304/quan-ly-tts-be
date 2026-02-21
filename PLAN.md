@@ -29,7 +29,7 @@ Xây dựng backend NestJS với PostgreSQL cho hệ thống quản lý tuyển 
 
 ```env
 DB_HOST=localhost
-DB_PORT=5432
+DB_PORT=5433
 DB_USERNAME=tts_admin
 DB_PASSWORD=your_password
 DB_NAME=tts_learning

@@ -11,38 +11,38 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-tts_learning}
     ports:
-      - '${DB_PORT:-5432}:5432'
+      - '${DB_PORT:-5433}:5433'
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
   # Backend application service
-  app:
-    build: .
-    container_name: tts_learning_app
-    restart: always
-    ports:
-      - '${PORT:-3000}:3000'
-    environment:
-      - PORT=${PORT:-3000}
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USERNAME=${POSTGRES_USER:-postgres}
-      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - DB_NAME=${POSTGRES_DB:-tts_learning}
-      - JWT_SECRET=${JWT_SECRET}
-      - MAILER_HOST=${MAILER_HOST}
-      - MAILER_PORT=${MAILER_PORT}
-      - MAILER_SECURE=${MAILER_SECURE}
-      - MAILER_USER=${MAILER_USER}
-      - MAILER_PASS=${MAILER_PASS}
-      - MINIO_ENDPOINT=minio
-      - MINIO_PORT=${MINIO_PORT:-9000}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
-      - MINIO_BUCKET=${MINIO_BUCKET}
-    depends_on:
-      - db
-      - minio
+  # app:
+  #   build: .
+  #   container_name: tts_learning_app
+  #   restart: always
+  #   ports:
+  #     - '${PORT:-3000}:3000'
+  #   environment:
+  #     - PORT=${PORT:-3000}
+  #     - DB_HOST=db
+  #     - DB_PORT=5433
+  #     - DB_USERNAME=${POSTGRES_USER:-postgres}
+  #     - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+  #     - DB_NAME=${POSTGRES_DB:-tts_learning}
+  #     - JWT_SECRET=${JWT_SECRET}
+  #     - MAILER_HOST=${MAILER_HOST}
+  #     - MAILER_PORT=${MAILER_PORT}
+  #     - MAILER_SECURE=${MAILER_SECURE}
+  #     - MAILER_USER=${MAILER_USER}
+  #     - MAILER_PASS=${MAILER_PASS}
+  #     - MINIO_ENDPOINT=minio
+  #     - MINIO_PORT=${MINIO_PORT:-9000}
+  #     - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+  #     - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+  #     - MINIO_BUCKET=${MINIO_BUCKET}
+  #   depends_on:
+  #     - db
+  #     - minio
 
   # MinIO service for object storage
   minio:

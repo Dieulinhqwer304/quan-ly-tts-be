@@ -141,7 +141,7 @@ export class SeedService {
         candidate = queryRunner.manager.create(Candidate, {
           fullName: 'Nguyễn Văn A',
           email: 'candidate1@gmail.com',
-          phone: '0987654321',
+          phone: '0987654331',
           status: CandidateStatus.PENDING_REVIEW,
           jobId: job.id,
           appliedDate: new Date(),
