@@ -10,7 +10,7 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 | :---------------------------- | :--------: | :----: | :--------------------------------------------------------- |
 | Tích hợp MinIO Object Storage |  **High**  |   ✅   | Cấu hình Docker, Service & Controller hoàn tất.            |
 | Docker & Docker Compose Setup |  **High**  |   ✅   | Toàn bộ hệ thống chạy qua container.                       |
-| Automated Seed Data Logic     |  **High**  |   🛠️   | Cần tạo script `npm run seed` tự động chạy khi khởi tạo.   |
+| Automated Seed Data Logic     |  **High**  |   ✅   | Đã có script `npm run seed` khởi tạo dữ liệu mẫu.          |
 | Database Migrations           | **Medium** |   ⏳   | Chuyển từ `synchronize: true` sang file migration thực tế. |
 | Unit & E2E Tests              | **Medium** |   ⏳   | Cần viết test cho các business logic lõi.                  |
 
@@ -29,13 +29,13 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 
 ## 🤝 3. RECRUITMENT MODULE (TUYỂN DỤNG)
 
-| Task                              |  Priority  | Status | Ghi chú                                        |
-| :-------------------------------- | :--------: | :----: | :--------------------------------------------- |
-| Candidate-to-Intern Conversion    |  **High**  |   ✅   | Transaction tạo User & Intern tự động.         |
-| Core CRUDs (Plan, Job, Candidate) |  **High**  |   ✅   | Đầy đủ logic tạo mã tự động (JOB-xxx).         |
-| CV Upload Integration             |  **High**  |   🛠️   | Gắn kết link MinIO vào hồ sơ Candidate.        |
-| Batch Email Invitations           |  **High**  |   🛠️   | Gửi thư mời phỏng vấn/kết quả hàng loạt.       |
-| Onboarding Automation             | **Medium** |   ✅   | Quản lý các bước chuẩn bị (máy tính, mail...). |
+| Task                              |  Priority  | Status | Ghi chú                                                 |
+| :-------------------------------- | :--------: | :----: | :------------------------------------------------------ |
+| Candidate-to-Intern Conversion    |  **High**  |   ✅   | Transaction tạo User & Intern tự động.                  |
+| Core CRUDs (Plan, Job, Candidate) |  **High**  |   ✅   | Đầy đủ logic tạo mã tự động (JOB-xxx).                  |
+| CV Upload Integration             |  **High**  |   ✅   | Đã có endpoint `apply-with-cv` kết nối với MinIO.       |
+| Batch Email Invitations           |  **High**  |   ✅   | Đã có `BatchMailService` gửi email hàng loạt linh hoạt. |
+| Onboarding Automation             | **Medium** |   ✅   | Quản lý các bước chuẩn bị (máy tính, mail...).          |
 
 ---
 

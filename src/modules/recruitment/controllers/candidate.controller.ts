@@ -1,7 +1,20 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CandidateService } from '../services/candidate.service';
 import { CreateCandidateDto, UpdateCandidateDto } from '../dto/candidate.dto';
+import { StorageService } from '../../../common/storage/storage.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
 import { Roles } from '../../../common/decorators/current-user.decorator';
@@ -10,12 +23,48 @@ import { RoleName } from '../../../common/constants/roles.enum';
 @ApiTags('Recruitment - Candidates')
 @Controller('candidates')
 export class CandidateController {
-  constructor(private readonly service: CandidateService) {}
+  constructor(
+    private readonly service: CandidateService,
+    private readonly storageService: StorageService,
+  ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Ứng tuyển vào vị trí (Public)' })
+  @ApiOperation({ summary: 'Ứng tuyển vào vị trí (Public - Không có CV file)' })
   create(@Body() dto: CreateCandidateDto) {
     return this.service.create(dto);
+  }
+
+  @Post('apply-with-cv')
+  @UseInterceptors(FileInterceptor('cv'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        cv: { type: 'string', format: 'binary' },
+        fullName: { type: 'string' },
+        email: { type: 'string' },
+        phone: { type: 'string' },
+        jobId: { type: 'string' },
+        location: { type: 'string' },
+        education: { type: 'string' },
+        experience: { type: 'string' },
+      },
+    },
+  })
+  @ApiOperation({ summary: 'Ứng tuyển vào vị trí kèm upload CV (Public)' })
+  async applyWithCv(@UploadedFile() file: Express.Multer.File, @Body() dto: any) {
+    let resumeUrl: string | null = null;
+    if (file) {
+      const fileName = `cvs/${Date.now()}-${file.originalname}`;
+      await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+      resumeUrl = fileName;
+    }
+
+    return this.service.create({
+      ...dto,
+      resumeUrl,
+    });
   }
 
   @Get()

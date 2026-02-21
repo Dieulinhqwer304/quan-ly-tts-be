@@ -16,6 +16,7 @@ import { CandidateController } from './controllers/candidate.controller';
 import { InterviewController } from './controllers/interview.controller';
 import { OnboardingController } from './controllers/onboarding.controller';
 import { OnboardingStepController } from './controllers/onboarding-step.controller';
+import { RecruitmentMailController } from './controllers/recruitment-mail.controller';
 
 import { MentorRequestService } from './services/mentor-request.service';
 import { RecruitmentPlanService } from './services/recruitment-plan.service';
@@ -24,9 +25,11 @@ import { CandidateService } from './services/candidate.service';
 import { InterviewService } from './services/interview.service';
 import { OnboardingService } from './services/onboarding.service';
 import { OnboardingStepService } from './services/onboarding-step.service';
+import { BatchMailService } from './services/batch-mail.service';
 
 import { AuthModule } from '../auth/auth.module';
 import { TrainingModule } from '../training/training.module';
+import { SystemModule } from '../system/system.module';
 import { forwardRef } from '@nestjs/common';
 
 @Module({
@@ -43,6 +46,7 @@ import { forwardRef } from '@nestjs/common';
     ]),
     forwardRef(() => AuthModule),
     forwardRef(() => TrainingModule),
+    SystemModule,
   ],
   controllers: [
     MentorRequestController,
@@ -52,6 +56,7 @@ import { forwardRef } from '@nestjs/common';
     InterviewController,
     OnboardingController,
     OnboardingStepController,
+    RecruitmentMailController,
   ],
   providers: [
     MentorRequestService,
@@ -61,6 +66,7 @@ import { forwardRef } from '@nestjs/common';
     InterviewService,
     OnboardingService,
     OnboardingStepService,
+    BatchMailService,
   ],
   exports: [
     MentorRequestService,
@@ -70,6 +76,7 @@ import { forwardRef } from '@nestjs/common';
     InterviewService,
     OnboardingService,
     OnboardingStepService,
+    BatchMailService,
     TypeOrmModule,
   ],
 })
