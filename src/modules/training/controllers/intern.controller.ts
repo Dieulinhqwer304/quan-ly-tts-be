@@ -12,6 +12,13 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 export class InternController {
   constructor(private readonly service: InternService) {}
 
+  @Get('me')
+  @ApiOperation({ summary: 'Lấy thông tin cá nhân của TTS đang đăng nhập' })
+  async getMe(@CurrentUser() user: any) {
+    const intern = await this.service.findByUserId(user.id);
+    return this.service.findOne(intern.id, { relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'] });
+  }
+
   @Get('me/progress')
   @ApiOperation({ summary: 'Lấy tiến độ học tập cá nhân (Dành cho TTS)' })
   async getMyProgress(@CurrentUser() user: any) {
