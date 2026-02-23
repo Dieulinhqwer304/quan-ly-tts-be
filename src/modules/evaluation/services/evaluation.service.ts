@@ -35,12 +35,11 @@ export class EvaluationService extends BaseService<Evaluation> {
   }
 
   private calculateOverallScore(data: any): number {
-    const scores = [
-      Number(data.technicalScore) || 0,
-      Number(data.attitudeScore) || 0,
-      Number(data.teamworkScore) || 0,
-      Number(data.progressScore) || 0,
-    ];
-    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const scores = [data.technicalScore, data.attitudeScore, data.teamworkScore, data.progressScore].filter(
+      (s) => s !== undefined && s !== null,
+    );
+
+    if (scores.length === 0) return 0;
+    return Math.round(scores.reduce((a, b) => Number(a) + Number(b), 0) / scores.length);
   }
 }

@@ -53,8 +53,18 @@ export class InternController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết thực tập sinh' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'] });
+  async findOne(@Param('id') id: string) {
+    try {
+      return await this.service.findOne(id, { relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'] });
+    } catch (e) {
+      // Nếu không tìm thấy bằng ID, thử tìm bằng code
+      const intern = await this.service.findAll({
+        where: { code: id },
+        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'],
+      });
+      if (intern.length > 0) return intern[0];
+      throw e;
+    }
   }
 
   @Patch(':id')

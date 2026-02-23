@@ -6,6 +6,11 @@ export class CreateEvaluationDto {
   @IsUUID()
   internId: string;
 
+  @ApiProperty()
+  @IsUUID()
+  @IsOptional()
+  mentorId?: string;
+
   @ApiProperty({ example: 'phase1' })
   @IsString()
   @IsNotEmpty()
