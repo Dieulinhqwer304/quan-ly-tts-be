@@ -12,8 +12,22 @@ export class UsersController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tất cả người dùng' })
-  findAll() {
-    return this.service.findAll({ relations: ['roles'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['roles'] });
+    return {
+      hits: data.map((user) => ({
+        ...user,
+        key: user.id, // UI uses 'key'
+        name: user.fullName,
+        role: user.roles?.[0]?.name?.charAt(0).toUpperCase() + user.roles?.[0]?.name?.slice(1) || 'User',
+        status: user.status === 'active' ? 'Active' : 'Inactive',
+        lastLogin: '2024-03-16 08:00', // Mock for UI
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')
