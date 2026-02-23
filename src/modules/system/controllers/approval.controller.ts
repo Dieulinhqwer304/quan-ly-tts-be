@@ -23,9 +23,11 @@ export class ApprovalController {
       order: { createdAt: 'DESC' },
     });
 
-    // Giả lập format mà frontend yêu cầu (có hits và pagination)
     return {
-      hits: data,
+      hits: data.map((item) => ({
+        ...item,
+        status: item.status.charAt(0).toUpperCase() + item.status.slice(1),
+      })),
       pagination: {
         totalRows: data.length,
         totalPages: 1,

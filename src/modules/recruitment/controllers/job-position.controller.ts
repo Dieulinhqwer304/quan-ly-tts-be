@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JobPositionService } from '../services/job-position.service';
 import { CreateJobPositionDto, UpdateJobPositionDto } from '../dto/job-position.dto';
@@ -19,15 +19,26 @@ export class JobPositionController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tin tuyển dụng (Công khai)' })
-  async findAll() {
+  async findAll(@Query() query: any) {
     const data = await this.service.findAll({ relations: ['recruitmentPlan'] });
     return {
       hits: data.map((job) => ({
         ...job,
-        campaign: job.recruitmentPlan?.name,
-        required: job.requiredQuantity,
-        filled: job.filledQuantity,
-        status: job.status === 'open' ? 'Open' : job.status === 'closed' ? 'Closed' : job.status,
+        campaign: job.recruitmentPlan?.name || 'N/A',
+        campaignId: job.recruitmentPlan?.id,
+        required: job.requiredQuantity || 0,
+        filled: job.filledQuantity || 0,
+        salary: job.salaryRange || 'Thỏa thuận',
+        location: job.location || 'Hà Nội / TP.HCM',
+        postedDate: job.postedDate ? new Date(job.postedDate).toLocaleDateString('vi-VN') : 'Mới đăng',
+        status:
+          job.status === 'open'
+            ? 'Open'
+            : job.status === 'closed'
+              ? 'Closed'
+              : job.status === 'draft'
+                ? 'Draft'
+                : 'On Hold',
       })),
       pagination: {
         totalRows: data.length,

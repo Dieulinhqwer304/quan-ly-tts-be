@@ -71,7 +71,15 @@ export class CandidateController {
   async findAll() {
     const data = await this.service.findAll({ relations: ['job', 'user'] });
     return {
-      hits: data,
+      hits: data.map((can) => ({
+        ...can,
+        name: can.fullName,
+        appliedForTitle: can.job?.title || 'N/A',
+        status: can.status
+          .split('_')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' '), // pending_review -> Pending Review
+      })),
       pagination: {
         totalRows: data.length,
         totalPages: 1,

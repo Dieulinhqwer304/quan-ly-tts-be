@@ -24,6 +24,7 @@ export class RecruitmentPlanController {
     return {
       hits: data.map((plan) => ({
         ...plan,
+        candidates: plan.jobPositions?.reduce((acc, job) => acc + (job.filledQuantity || 0), 0) || 0,
         status: plan.status === 'active' ? 'Active' : plan.status === 'pending_approval' ? 'Pending' : 'Closed',
       })),
       pagination: {

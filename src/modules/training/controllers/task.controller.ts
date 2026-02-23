@@ -21,8 +21,24 @@ export class TaskController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách nhiệm vụ' })
-  findAll() {
-    return this.service.findAll({ relations: ['intern', 'mentor'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['intern', 'intern.user', 'mentor'] });
+    return {
+      hits: data.map((task) => ({
+        ...task,
+        intern: task.intern?.user?.fullName || 'N/A',
+        internAvatar: `https://i.pravatar.cc/150?u=${task.internId}`,
+        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
+        status: task.status
+          .split('_')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' '), // in_progress -> In Progress
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

@@ -38,8 +38,11 @@ export class InternController {
     return {
       hits: data.map((intern) => ({
         ...intern,
+        name: intern.user?.fullName, // UI expects 'name'
         fullName: intern.user?.fullName,
         email: intern.user?.email,
+        mentorName: intern.mentor?.fullName || 'N/A',
+        status: intern.status.charAt(0).toUpperCase() + intern.status.slice(1), // active -> Active
       })),
       pagination: {
         totalRows: data.length,
