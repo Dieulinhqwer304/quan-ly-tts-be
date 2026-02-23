@@ -24,13 +24,16 @@ export class TaskController {
   async findAll() {
     const data = await this.service.findAll({ relations: ['intern', 'intern.user', 'mentor'] });
     return {
-      hits: data.map((task) => ({
-        ...task,
-        intern: task.intern?.user?.fullName || 'N/A',
-        internAvatar: `https://i.pravatar.cc/150?u=${task.internId}`,
-        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
-        status: task.status,
-      })),
+      hits: data.map((task) => {
+        const { intern, ...rest } = task;
+        return {
+          ...rest,
+          internName: intern?.user?.fullName || 'N/A',
+          internAvatar: `https://i.pravatar.cc/150?u=${task.internId}`,
+          dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
+          status: task.status,
+        };
+      }),
       pagination: {
         totalRows: data.length,
         totalPages: 1,
