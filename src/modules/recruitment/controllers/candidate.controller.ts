@@ -9,6 +9,7 @@ import {
   UseGuards,
   UploadedFile,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -68,8 +69,15 @@ export class CandidateController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
-  async findAll() {
-    const data = await this.service.findAll({ relations: ['job', 'user'] });
+  async findAll(@Query() query: any) {
+    const where: any = {};
+    if (query.status && query.status !== 'all') {
+      where.status = query.status.toLowerCase(); // Standardize case for enum
+    }
+    const data = await this.service.findAll({
+      where,
+      relations: ['job', 'user'],
+    });
     return {
       hits: data.map((can) => ({
         ...can,

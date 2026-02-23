@@ -27,7 +27,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersController],
   providers: [UsersService, AuthService, JwtStrategy],
   exports: [UsersService, AuthService],
 })

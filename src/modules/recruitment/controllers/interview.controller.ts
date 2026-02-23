@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InterviewService } from '../services/interview.service';
 import { CreateInterviewDto, UpdateInterviewDto } from '../dto/interview.dto';
@@ -19,8 +19,24 @@ export class InterviewController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách các buổi phỏng vấn' })
-  findAll() {
-    return this.service.findAll({ relations: ['candidate', 'job', 'interviewer'] });
+  async findAll(@Query() query: any) {
+    const data = await this.service.findAll({
+      where: query,
+      relations: ['candidate', 'job', 'interviewer'],
+    });
+    return {
+      hits: data.map((interview) => ({
+        ...interview,
+        candidateName: interview.candidate?.fullName || 'N/A',
+        jobTitle: interview.job?.title || 'N/A',
+        interviewerName: interview.interviewer?.fullName || 'N/A',
+        // Map fields that UI might expect if they differ
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

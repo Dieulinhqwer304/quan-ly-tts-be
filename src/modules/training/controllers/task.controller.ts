@@ -29,10 +29,7 @@ export class TaskController {
         intern: task.intern?.user?.fullName || 'N/A',
         internAvatar: `https://i.pravatar.cc/150?u=${task.internId}`,
         dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
-        status: task.status
-          .split('_')
-          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' '), // in_progress -> In Progress
+        status: task.status,
       })),
       pagination: {
         totalRows: data.length,

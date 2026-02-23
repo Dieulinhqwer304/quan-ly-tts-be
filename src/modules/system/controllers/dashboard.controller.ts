@@ -37,7 +37,7 @@ export class DashboardController {
     const [totalUsers, activeInterns, openPositions, pendingApplications, upcomingInterviews] = await Promise.all([
       this.userRepository.count(),
       this.internRepository.count({ where: { status: InternStatus.ACTIVE } }),
-      this.jobRepository.count({ where: { status: 'OPEN' as any } }),
+      this.jobRepository.count({ where: { status: JobPositionStatus.JOB_OPEN as any } }),
       this.candidateRepository.count({
         where: { status: CandidateStatus.PENDING_REVIEW },
       }),

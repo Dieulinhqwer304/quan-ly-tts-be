@@ -25,8 +25,15 @@ export class LearningPathController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách lộ trình học (Công khai)' })
-  findAll() {
-    return this.service.findAll({ relations: ['modules'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['modules'] });
+    return {
+      hits: data,
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')
