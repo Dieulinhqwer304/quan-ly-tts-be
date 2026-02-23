@@ -43,6 +43,11 @@ export class TaskController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Cập nhật thông tin nhiệm vụ' })
+  update(@Param('id') id: string, @Body() dto: UpdateTaskDto) {
+    return this.service.update(id, dto);
+  }
+
   @Post(':id/comments')
   @ApiOperation({ summary: 'Thêm thảo luận mới vào nhiệm vụ' })
   addComment(@Param('id') id: string, @Body() dto: CreateTaskCommentDto, @CurrentUser() user: any) {
