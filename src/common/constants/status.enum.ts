@@ -9,6 +9,7 @@ export enum RecruitmentPlanStatus {
   PLAN_ACTIVE = 'active',
   PLAN_ON_HOLD = 'on_hold',
   PLAN_CLOSED = 'closed',
+  PLAN_REJECTED = 'rejected',
 }
 
 export enum JobPositionStatus {

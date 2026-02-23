@@ -7,6 +7,8 @@ import { FileUpload } from './entities/file-upload.entity';
 import { AuditLog } from './entities/audit-log.entity';
 import { SystemSetting } from './entities/system-setting.entity';
 import { Approval } from './entities/approval.entity';
+import { RecruitmentPlan } from '../recruitment/entities/recruitment-plan.entity';
+import { Candidate } from '../recruitment/entities/candidate.entity';
 
 import { NotificationService } from './services/notification.service';
 import { EmailTemplateService } from './services/email-template.service';
@@ -21,7 +23,17 @@ import { ApprovalController } from './controllers/approval.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Notification, EmailTemplate, EmailLog, FileUpload, AuditLog, SystemSetting, Approval]),
+    TypeOrmModule.forFeature([
+      Notification,
+      EmailTemplate,
+      EmailLog,
+      FileUpload,
+      AuditLog,
+      SystemSetting,
+      Approval,
+      RecruitmentPlan,
+      Candidate,
+    ]),
   ],
   controllers: [EmailTemplateController, SystemSettingController, SeedController, ApprovalController],
   providers: [NotificationService, EmailTemplateService, SystemSettingService, SeedService, ApprovalService],

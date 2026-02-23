@@ -47,4 +47,7 @@ export class Approval extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   notes: string;
+
+  @Column({ type: 'json', nullable: true })
+  details: any;
 }

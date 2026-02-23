@@ -244,6 +244,58 @@ export class SeedService {
         }
       }
 
+      // 11. Seed Approvals
+      const approvals: any[] = [
+        {
+          type: 'Recruitment',
+          entityId: plan.id,
+          name: 'Kế hoạch tuyển dụng IT 2025',
+          title: 'Frontend/Backend Interns',
+          department: 'IT',
+          hr: 'HR Manager',
+          priority: 'High',
+          status: 'Pending',
+          budget: 5000,
+          salary: 4500,
+          details: {
+            totalPositions: 8,
+            expectedStart: '2025-06-01',
+            positions: [
+              { title: 'Frontend Intern', count: 5, requirements: 'React, TS', level: 'Intern' },
+              { title: 'Backend Intern', count: 3, requirements: 'Node, Nest', level: 'Intern' },
+            ],
+            justification: 'Cần bổ sung nhân lực cho dự án mới G-Tech. Các ứng viên sẽ hỗ trợ team core.',
+          },
+        },
+        {
+          type: 'Conversion',
+          entityId: candidate.id,
+          name: 'Nguyễn Văn A',
+          title: 'Chuyển đổi Thực tập sinh',
+          currentRole: 'Ứng viên',
+          proposedRole: 'Thực tập sinh Frontend',
+          mentor: 'Mentor John',
+          score: 4.5,
+          salary: 500,
+          budget: 600,
+          department: 'IT',
+          priority: 'Normal',
+          status: 'Pending',
+          details: {
+            justification: 'Ứng viên có tiềm năng lớn, vượt qua bài test frontend với số điểm 95/100.',
+          },
+        },
+      ];
+
+      for (const a of approvals) {
+        const Approval = (await import('../entities/approval.entity')).Approval;
+        let approval = await queryRunner.manager.findOne(Approval, { where: { name: a.name, type: a.type as any } });
+        if (!approval) {
+          approval = queryRunner.manager.create(Approval, a);
+          await queryRunner.manager.save(approval);
+        }
+      }
+
       await queryRunner.commitTransaction();
       this.logger.log('Seeding completed successfully!');
     } catch (err) {

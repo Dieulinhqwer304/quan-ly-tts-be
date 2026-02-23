@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { ILike } from 'typeorm';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ApprovalService } from '../services/approval.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 
 @ApiTags('System - Approvals')
 @ApiBearerAuth()
@@ -13,10 +15,19 @@ export class ApprovalController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách yêu cầu phê duyệt (Dành cho Giám đốc)' })
   async findAll(@Query() query: any) {
-    const { status, type } = query;
-    const where: any = {};
-    if (status) where.status = status;
-    if (type && type !== 'all') where.type = type;
+    const { status, type, q } = query;
+    const where: any = [];
+
+    const baseCondition: any = {};
+    if (status) baseCondition.status = status;
+    if (type && type !== 'all') baseCondition.type = type;
+
+    if (q) {
+      where.push({ ...baseCondition, name: ILike(`%${q}%`) });
+      where.push({ ...baseCondition, title: ILike(`%${q}%`) });
+    } else {
+      where.push(baseCondition);
+    }
 
     const data = await this.service.findAll({
       where,
@@ -43,7 +54,7 @@ export class ApprovalController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật trạng thái phê duyệt (Approve/Reject)' })
-  update(@Param('id') id: string, @Body() dto: any) {
-    return this.service.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: any, @CurrentUser() user: any) {
+    return this.service.update(id, { ...dto, approverId: user.id });
   }
 }
