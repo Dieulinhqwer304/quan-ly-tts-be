@@ -22,6 +22,7 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 | :--------------------------- | :--------: | :----: | :------------------------------------ |
 | JWT Login / Register / RBAC  |  **High**  |   ✅   | Đã có Guards và Roles.                |
 | Users Management (CRUD)      |  **High**  |   ✅   | Phân quyền Admin, HR, Mentor, Intern. |
+| Dashboard Stats API          |  **High**  |   ✅   | Thống kê tổng quan cho màn thống kê.  |
 | Refresh Token Logic          | **Medium** |   ⏳   | Cần thêm logic để tăng bảo mật.       |
 | Social Login (Google/GitHub) |  **Low**   |   ⏳   | Tùy chọn mở rộng sau này.             |
 
@@ -41,13 +42,13 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 
 ## 🎓 4. TRAINING MODULE (ĐÀO TẠO)
 
-| Task                           |  Priority  | Status | Ghi chú                                 |
-| :----------------------------- | :--------: | :----: | :-------------------------------------- |
-| Learning Path & Modules Logic  |  **High**  |   ✅   | Cấu trúc lộ trình học đa tầng.          |
-| Quiz Attempt & Auto-grading    |  **High**  |   ✅   | Tự động chấm điểm và xét Pass/Fail.     |
-| Task Workflow (ToDo -> Review) |  **High**  |   ✅   | Luồng tương tác giữa Intern & Mentor.   |
-| Dynamic Progress Calc          | **Medium** |   🛠️   | Tính % dựa trên tổng số module thực tế. |
-| Documents Storage (MinIO)      | **Medium** |   ✅   | Đã có API upload tài liệu học tập.      |
+| Task                           |  Priority  | Status | Ghi chú                                |
+| :----------------------------- | :--------: | :----: | :------------------------------------- |
+| Learning Path & Modules Logic  |  **High**  |   ✅   | Cấu trúc lộ trình học đa tầng.         |
+| Quiz Attempt & Auto-grading    |  **High**  |   ✅   | Tự động chấm điểm và xét Pass/Fail.    |
+| Task Workflow (ToDo -> Review) |  **High**  |   ✅   | Luồng tương tác giữa Intern & Mentor.  |
+| Documents Storage (MinIO)      | **Medium** |   ✅   | Đã có API upload tài liệu học tập.     |
+| Intern Progress Details        | **Medium** |   ✅   | API xem chi tiết tiến độ từng cá nhân. |
 
 ---
 
@@ -57,6 +58,7 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 | :------------------------------ | :--------: | :----: | :-------------------------------------------- |
 | Evaluation Score Logic          |  **High**  |   ✅   | Tính điểm trung bình (Technical/Attitude...). |
 | Final Decision Workflow         |  **High**  |   ✅   | Chốt kết quả cuối khóa (Hire/End).            |
+| Director Approval Queue         |  **High**  |   ✅   | Hệ thống phê duyệt tập trung cho Giám đốc.    |
 | Notification System (Socket.io) | **Medium** |   ✅   | Đã có cấu trúc Socket, cần thêm event cụ thể. |
 | System Settings (Global Config) |  **Low**   |   ✅   | Cấu hình tham số hệ thống động.               |
 
@@ -64,8 +66,8 @@ Bảng tổng hợp tất cả các task hoàn thiện của hệ thống, phân
 
 ### 🚀 TRỌNG TÂM TIẾP THEO:
 
-1. **CV Upload Engagement**: Cho phép ứng viên upload CV trực tiếp lên MinIO khi nộp hồ sơ.
-2. **Batch Mail Processing**: Xây dựng service xử lý gửi mail hàng loạt dựa trên template.
-3. **Seed Automation**: Giúp việc khởi tạo dự án lần đầu dễ dàng hơn.
+1. **Frontend Integration**: Ghép nối các API mới (Approval, Dashboard, Quiz) vào giao diện.
+2. **Unit Testing**: Tăng độ bao phủ test cho các service quan trọng.
+3. **Refine UI/UX**: Tối ưu hóa trải nghiệm người dùng dựa trên API mới.
 
 **Cập nhật cuối cùng:** 21/02/2025 (ICT)

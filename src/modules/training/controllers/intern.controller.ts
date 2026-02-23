@@ -22,6 +22,12 @@ export class InternController {
     return this.service.getProgress(intern.id);
   }
 
+  @Get(':id/progress')
+  @ApiOperation({ summary: 'Lấy tiến độ học tập của TTS theo ID' })
+  getProgress(@Param('id') id: string) {
+    return this.service.getProgress(id);
+  }
+
   @Post()
   @Roles(RoleName.ADMIN, RoleName.HR)
   @ApiOperation({ summary: 'Tạo hồ sơ thực tập sinh mới' })

@@ -1,49 +1,52 @@
 # 📋 DANH SÁCH API CẦN CHO FRONTEND (API TODO)
 
-Dưới đây là danh sách các API quan trọng cần được gọi từ phía Frontend để hoàn thiện quy trình nghiệp vụ theo tài liệu `NỘI DUNG.md`.
+Dưới đây là danh sách các API quan trọng đã được triển khai và đồng bộ với cấu trúc Frontend để hoàn thiện quy trình nghiệp vụ.
 
 ## 🤝 1. MODULE TUYỂN DỤNG (RECRUITMENT)
 
 - [x] **Sàng lọc hồ sơ (CV Screening)**:
-  - `PATCH /candidates/:id`: **(ĐÃ CÓ)** Cập nhật trạng thái (`CV_SCREENED`, `REJECTED`).
+  - `PATCH /candidates/:id`: Cập nhật trạng thái (`CV_SCREENED`, `REJECTED`).
 - [x] **Quản lý Phỏng vấn (Interview)**:
-  - `POST /interviews`: **(ĐÃ CÓ)** Lên lịch phỏng vấn mới.
-  - `PATCH /interviews/:id`: **(ĐÃ CÓ)** Cập nhật kết quả phỏng vấn + Ghi chú.
+  - `POST /interviews`: Lên lịch phỏng vấn mới.
 - [x] **Chuyển đổi thực tập sinh (Conversion)**:
-  - `POST /candidates/:id/convert-to-intern`: **(ĐÃ CÓ)** Chuyển ứng viên trúng tuyển thành Intern & tạo User tự động.
-- [x] **Onboarding Step**:
-  - `PATCH /onboarding-steps/:id/status`: **(ĐÃ CÓ)** Đánh dấu hoàn thành các bước chuẩn bị (Cấp máy tính, setup email...).
+  - `PATCH /candidates/:id/convert-to-intern`: **(MỚI)** Đồng bộ với frontend function `convertCandidateToIntern`.
+- [x] **Gửi Email hàng loạt**:
+  - `POST /recruitment/mail/batch`: **(MỚI)** HR gửi mail mời phỏng vấn/thông báo kết quả cho nhiều ứng viên.
 
 ## 📖 2. MODULE ĐÀO TẠO (TRAINING)
 
+- [x] **Lộ trình học theo chuyên ngành (Track)**:
+  - `GET /learning-paths/track/:track`: **(MỚI)** Lấy lộ trình chi tiết dựa trên track của TTS (FE dùng trong dashboard).
 - [x] **Học tập & Tài liệu**:
-  - `GET /training-content/contents/:moduleId`: **(ĐÃ CÓ)** Lấy danh sách video/PDF theo module.
+  - `GET /training-content/contents/:moduleId`: Lấy danh sách video/PDF theo module.
 - [x] **Làm bài Kiểm tra (Quiz)**:
-  - `POST /training-content/quizzes/submit`: **(ĐÃ CÓ)** Nộp bài trắc nghiệm và nhận kết quả điểm/pass/fail ngay lập tức.
-- [x] **Theo dõi Tiến độ**:
-  - `GET /interns/me/progress`: **(ĐÃ CÓ)** Lấy thông tin lộ trình học hiện tại và % hoàn thành (Dành cho TTS).
+  - `GET /quizzes`: **(MỚI)** Lấy danh sách quiz.
+  - `GET /quizzes/:id`: **(MỚI)** Lấy chi tiết quiz và câu hỏi.
+  - `POST /quizzes/:id/submit`: **(MỚI)** Nộp bài quiz (Đã đồng bộ path `/quizzes` với FE).
 
-## 🛠️ 3. QUẢN LÝ NHIỆM VỤ (TASK MANAGEMENT)
+## 🛠️ 3. QUẢN LÝ NHIỆM VỤ & TTS (MANAGEMENT)
 
-- [x] **Luồng Task của Intern**:
-  - `PATCH /tasks/:id/status`: **(ĐÃ CÓ)** Thực tập sinh cập nhật `IN_PROGRESS` -> `UNDER_REVIEW`.
-- [x] **Mentor Review**:
-  - `PATCH /tasks/:id/status`: **(ĐÃ CÓ)** Mentor cập nhật `COMPLETED` hoặc `NEED_REWORK`.
-  - `POST /tasks/:id/comments`: **(ĐÃ CÓ)** Gửi nhận xét và thảo luận trực tiếp trên task.
+- [x] **Tiến độ học tập**:
+  - `GET /interns/:id/progress`: **(MỚI)** Mentor/Admin xem tiến độ của từng TTS.
+- [x] **Luồng Task**:
+  - `PATCH /tasks/:id/status`: TTS cập nhật trạng thái hoặc Mentor review.
+- [x] **Thống kê Dashboard**:
+  - `GET /dashboardStats`: **(MỚI)** Cung cấp số liệu tổng quan (User, TTS, Job...) cho Dashboard.
 
-## 📊 4. ĐÁNH GIÁ & KẾT THÚC (EVALUATION)
+## 📊 4. ĐÁNH GIÁ & PHÊ DUYỆT (EVALUATION & APPROVAL)
 
-- [x] **Đánh giá định kỳ**:
-  - `POST /evaluations`: **(ĐÃ CÓ)** Mentor tạo phiếu đánh giá thái độ/chuyên môn.
 - [x] **Quyết định cuối cùng**:
-  - `PATCH /evaluations/:id`: **(ĐÃ CÓ)** Chốt kết quả (Lên chính thức/Gia hạn/Kết thúc).
+  - `PATCH /evaluations/:id/decision`: **(MỚI)** Chốt kết quả đánh giá (FE function `finalDecision`).
+- [x] **Hàng đợi Phê duyệt (Director)**:
+  - `GET /approvals`: **(MỚI)** Giám đốc xem danh sách cần phê duyệt.
+  - `PATCH /approvals/:id`: **(MỚI)** Phê duyệt hoặc từ chối yêu cầu.
 
-## 📁 5. LƯU TRỮ (STORAGE)
+## 👥 5. HỆ THỐNG (SYSTEM)
 
-- [x] **Tải lên tài liệu/CV**:
-  - `POST /storage/upload`: **(ĐÃ CÓ)** Tải file lên hệ thống MinIO.
-  - `GET /storage/url/:fileName`: **(ĐÃ CÓ)** Lấy link xem file (có thời hạn).
+- [x] **Quản lý User**:
+  - `GET /users`: **(MỚI)** Danh sách người dùng (Dành cho Admin).
+  - `PATCH /users/:id`: Cập nhật thông tin người dùng.
 
 ---
 
-_Ghi chú: Tất cả các API nghiệp vụ quan trọng đã được triển khai logic hoàn chỉnh ở Backend. Các bạn Frontend có thể yên tâm sử dụng theo tài liệu Swagger nhé! 🚀🏆_
+_Ghi chú: Tất cả các API quan trọng đã được đồng bộ hóa với Frontend Service. Các bạn FE có thể yên tâm sử dụng! 🚀🏆🏆_

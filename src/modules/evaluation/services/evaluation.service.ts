@@ -30,6 +30,10 @@ export class EvaluationService extends BaseService<Evaluation> {
     return super.update(id, data as any);
   }
 
+  async updateDecision(id: string, decision: string, reason: string): Promise<Evaluation> {
+    return this.update(id, { decision, decisionReason: reason, status: 'completed' } as any);
+  }
+
   private calculateOverallScore(data: any): number {
     const scores = [
       Number(data.technicalScore) || 0,

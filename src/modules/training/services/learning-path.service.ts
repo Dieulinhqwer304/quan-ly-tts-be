@@ -12,4 +12,11 @@ export class LearningPathService extends BaseService<LearningPath> {
   ) {
     super(learningPathRepository);
   }
+
+  async findByTrack(track: string): Promise<LearningPath | null> {
+    return this.learningPathRepository.findOne({
+      where: { track } as any,
+      relations: ['modules', 'modules.contents'],
+    });
+  }
 }

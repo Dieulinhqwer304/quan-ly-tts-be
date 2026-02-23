@@ -9,6 +9,7 @@ import { Permission } from './entities/permission.entity';
 import { UsersService } from './users.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { UsersController } from './users.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({

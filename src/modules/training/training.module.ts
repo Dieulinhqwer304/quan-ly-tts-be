@@ -15,6 +15,7 @@ import { InternController } from './controllers/intern.controller';
 import { LearningPathController } from './controllers/learning-path.controller';
 import { TaskController } from './controllers/task.controller';
 import { TrainingContentController } from './controllers/content.controller';
+import { QuizController } from './controllers/quiz.controller';
 
 import { InternService } from './services/intern.service';
 import { LearningPathService } from './services/learning-path.service';
@@ -37,7 +38,7 @@ import { QuizService, ModuleContentService } from './services/content.service';
       TaskComment,
     ]),
   ],
-  controllers: [InternController, LearningPathController, TaskController, TrainingContentController],
+  controllers: [InternController, LearningPathController, TaskController, TrainingContentController, QuizController],
   providers: [
     InternService,
     LearningPathService,

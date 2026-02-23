@@ -33,6 +33,13 @@ export class EvaluationController {
     return this.service.findOne(id, { relations: ['intern', 'mentor'] });
   }
 
+  @Patch(':id/decision')
+  @Roles(RoleName.ADMIN, RoleName.HR)
+  @ApiOperation({ summary: 'Chốt kết quả đánh giá (Decision)' })
+  updateDecision(@Param('id') id: string, @Body() body: { decision: string; decisionReason: string }) {
+    return this.service.updateDecision(id, body.decision, body.decisionReason);
+  }
+
   @Patch(':id')
   @Roles(RoleName.ADMIN, RoleName.MENTOR)
   @ApiOperation({ summary: 'Cập nhật phiếu đánh giá' })

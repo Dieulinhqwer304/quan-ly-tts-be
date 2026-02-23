@@ -1,22 +1,24 @@
-import { Injectable, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { BaseService } from '../../common/services/base.service';
 import { User } from './entities/user.entity';
 import { Role } from './entities/role.entity';
-import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
 import { RoleName } from '../../common/constants/roles.enum';
 
 @Injectable()
-export class UsersService {
+export class UsersService extends BaseService<User> {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
     @InjectRepository(Role)
     private roleRepository: Repository<Role>,
-  ) {}
+  ) {
+    super(userRepository);
+  }
 
-  async create(data: any) {
+  async create(data: any): Promise<User> {
     const { email, password, fullName, phone, avatarUrl, roles } = data;
 
     // Kiểm tra email tồn tại
@@ -27,7 +29,7 @@ export class UsersService {
 
     // Hash mật khẩu
     const salt = await bcrypt.genSalt();
-    const passwordHash = await bcrypt.hash(password, salt);
+    const passwordHash = await bcrypt.hash(password || '123456', salt);
 
     // Xử lý Roles: Nếu có truyền vào thì dùng, không thì lấy mặc định là 'candidate'
     let assignedRoles = roles;

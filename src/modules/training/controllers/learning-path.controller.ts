@@ -21,6 +21,12 @@ export class LearningPathController {
     return this.service.create(dto);
   }
 
+  @Get('track/:track')
+  @ApiOperation({ summary: 'Lấy lộ trình học theo chuyên ngành (Track)' })
+  findByTrack(@Param('track') track: string) {
+    return this.service.findByTrack(track);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách lộ trình học (Công khai)' })
   findAll() {

@@ -11,6 +11,7 @@ import { SystemModule } from './modules/system/system.module';
 import { SocketModule } from './providers/socket/socket.module';
 import { MailProviderModule } from './providers/mailer/mailer.module';
 import { StorageModule } from './common/storage/storage.module';
+import { DashboardModule } from './modules/system/dashboard.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { StorageModule } from './common/storage/storage.module';
     TrainingModule,
     EvaluationModule,
     SystemModule,
+    DashboardModule,
 
     SocketModule,
     MailProviderModule,
