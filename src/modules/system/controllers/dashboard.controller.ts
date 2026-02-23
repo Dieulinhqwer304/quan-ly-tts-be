@@ -1,7 +1,7 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, MoreThan } from 'typeorm';
 import { User } from '../../auth/entities/user.entity';
 import { Candidate } from '../../recruitment/entities/candidate.entity';
 import { Intern } from '../../training/entities/intern.entity';
@@ -34,26 +34,28 @@ export class DashboardController {
   @Get()
   @ApiOperation({ summary: 'Lấy các thông số thống kê Dashboard' })
   async getStats() {
-    const [totalUsers, activeInterns, openPositions, pendingApplications, upcomingInterviews, pendingReviews] =
-      await Promise.all([
-        this.userRepository.count(),
-        this.internRepository.count({ where: { status: InternStatus.ACTIVE } }),
-        this.jobRepository.count({ where: { status: JobPositionStatus.JOB_OPEN } }),
-        this.candidateRepository.count({ where: { status: CandidateStatus.PENDING_REVIEW } }),
-        this.interviewRepository.count(), // Tạm lấy tất cả interview
-        this.evaluationRepository.count({ where: { status: 'draft' as any } }),
-      ]);
+    const [totalUsers, activeInterns, openPositions, pendingApplications, upcomingInterviews] = await Promise.all([
+      this.userRepository.count(),
+      this.internRepository.count({ where: { status: InternStatus.ACTIVE } }),
+      this.jobRepository.count({ where: { status: 'OPEN' as any } }),
+      this.candidateRepository.count({
+        where: { status: CandidateStatus.PENDING_REVIEW },
+      }),
+      this.interviewRepository.count({
+        where: { interviewDate: MoreThan(new Date()) },
+      }),
+    ]);
 
     return {
       totalUsers,
-      activeUsers: Math.floor(totalUsers * 0.8), // Giả lập số user active
-      todayVisits: Math.floor(Math.random() * 100),
+      activeUsers: Math.floor(totalUsers * 0.8), // Mock
+      todayVisits: Math.floor(Math.random() * 100), // Mock
+      activeInterns,
       openPositions,
       pendingApplications,
       upcomingInterviews,
-      activeInterns,
-      pendingReviews,
-      conversionRate: 65, // Phần trăm chuyển đổi (giả lập)
+      pendingReviews: 0,
+      conversionRate: 0,
     };
   }
 }

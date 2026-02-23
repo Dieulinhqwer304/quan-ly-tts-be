@@ -92,8 +92,8 @@ export class CandidateController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Chuyển đổi ứng viên thành thực tập sinh chính thức' })
-  convertToIntern(@Param('id') id: string, @Body('mentorId') mentorId: string) {
-    return this.service.convertToIntern(id, mentorId);
+  convertToIntern(@Param('id') id: string, @Body() dto: { mentorId: string; track?: string }) {
+    return this.service.convertToIntern(id, dto.mentorId, dto.track);
   }
 
   @Delete(':id')
