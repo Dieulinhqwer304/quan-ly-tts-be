@@ -1,28 +1,58 @@
-# Step 1: Build stage
+# ============================================================
+# STAGE 1: Build — compile TypeScript → JavaScript
+# ============================================================
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm install
+# Copy manifest trước để tận dụng Docker cache layer
+COPY package.json yarn.lock ./
 
+# Cài TOÀN BỘ dependencies (bao gồm devDependencies để build)
+RUN yarn install --frozen-lockfile
+
+# Copy source và build
 COPY . .
-RUN npm run build
+RUN yarn build
 
-# Step 2: Production dependencies stage
+# ============================================================
+# STAGE 2: Production deps — chỉ cài production dependencies
+# ============================================================
 FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
 
-# Step 3: Final Production stage
+WORKDIR /app
+
+COPY package.json yarn.lock ./
+
+# Cài chỉ production deps + dọn cache
+RUN yarn install --frozen-lockfile --production && \
+    yarn cache clean
+
+# ============================================================
+# STAGE 3: Final — image chạy production, nhỏ nhất có thể
+# ============================================================
 FROM node:20-alpine
+
 WORKDIR /app
 
-# Copy production dependencies and built assets
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package*.json ./
+# Thêm user non-root để bảo mật (không chạy với quyền root)
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nestjs -u 1001
 
-EXPOSE 3000
+# Copy từ các stage trước — CHỈ những gì cần thiết
+COPY --from=deps   --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nodejs /app/dist         ./dist
+COPY --from=builder --chown=nestjs:nodejs /app/package.json ./
+
+# Chuyển sang user non-root
+USER nestjs
+
+# Expose port (khớp với NestJS config)
+EXPOSE 3001
+
+# Health check để container orchestrator biết app đã sẵn sàng
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD wget -qO- http://localhost:3001/health || exit 1
+
+# Start app với node trực tiếp (không qua nest CLI)
 CMD ["node", "dist/main"]
