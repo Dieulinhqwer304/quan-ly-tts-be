@@ -20,7 +20,30 @@ export class JobPositionController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tin tuyển dụng (Công khai)' })
   async findAll(@Query() query: any) {
-    const data = await this.service.findAll({ relations: ['recruitmentPlan'] });
+    const { status, q, department } = query;
+    const where: any = [];
+
+    // Convert status from frontend "Open" to backend "open"
+    const dbStatus = status ? status.toLowerCase() : undefined;
+
+    const baseCondition: any = {};
+    if (dbStatus) baseCondition.status = dbStatus;
+    if (department) baseCondition.department = department;
+
+    if (q) {
+      const ILike = (await import('typeorm')).ILike;
+      where.push({ ...baseCondition, title: ILike(`%${q}%`) });
+      where.push({ ...baseCondition, description: ILike(`%${q}%`) });
+    } else {
+      where.push(baseCondition);
+    }
+
+    const data = await this.service.findAll({
+      where,
+      relations: ['recruitmentPlan'],
+      order: { createdAt: 'DESC' },
+    });
+
     return {
       hits: data.map((job) => ({
         ...job,
@@ -49,8 +72,26 @@ export class JobPositionController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết tin tuyển dụng' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['recruitmentPlan'] });
+  async findOne(@Param('id') id: string) {
+    const job = await this.service.findOne(id, { relations: ['recruitmentPlan'] });
+    return {
+      ...job,
+      campaign: job.recruitmentPlan?.name || 'N/A',
+      campaignId: job.recruitmentPlan?.id,
+      required: job.requiredQuantity || 0,
+      filled: job.filledQuantity || 0,
+      salary: job.salaryRange || 'Thỏa thuận',
+      location: job.location || 'Hà Nội / TP.HCM',
+      postedDate: job.postedDate ? new Date(job.postedDate).toLocaleDateString('vi-VN') : 'Mới đăng',
+      status:
+        job.status === 'open'
+          ? 'Open'
+          : job.status === 'closed'
+            ? 'Closed'
+            : job.status === 'draft'
+              ? 'Draft'
+              : 'On Hold',
+    };
   }
 
   @Patch(':id')
