@@ -19,8 +19,18 @@ export class RecruitmentPlanController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách kế hoạch tuyển dụng' })
-  findAll() {
-    return this.service.findAll({ relations: ['creator', 'jobPositions'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['creator', 'jobPositions'] });
+    return {
+      hits: data.map((plan) => ({
+        ...plan,
+        status: plan.status === 'active' ? 'Active' : plan.status === 'pending_approval' ? 'Pending' : 'Closed',
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

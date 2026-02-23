@@ -68,8 +68,15 @@ export class CandidateController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
-  findAll() {
-    return this.service.findAll({ relations: ['job', 'user'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['job', 'user'] });
+    return {
+      hits: data,
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

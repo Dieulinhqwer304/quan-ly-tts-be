@@ -19,8 +19,18 @@ export class MentorRequestController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách đề xuất tuyển dụng' })
-  findAll() {
-    return this.service.findAll({ relations: ['mentor'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['mentor'] });
+    return {
+      hits: data.map((req) => ({
+        ...req,
+        status: req.status.charAt(0).toUpperCase() + req.status.slice(1), // capitalize
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

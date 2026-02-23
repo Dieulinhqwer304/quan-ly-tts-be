@@ -19,8 +19,21 @@ export class JobPositionController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tin tuyển dụng (Công khai)' })
-  findAll() {
-    return this.service.findAll({ relations: ['recruitmentPlan'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['recruitmentPlan'] });
+    return {
+      hits: data.map((job) => ({
+        ...job,
+        campaign: job.recruitmentPlan?.name,
+        required: job.requiredQuantity,
+        filled: job.filledQuantity,
+        status: job.status === 'open' ? 'Open' : job.status === 'closed' ? 'Closed' : job.status,
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')

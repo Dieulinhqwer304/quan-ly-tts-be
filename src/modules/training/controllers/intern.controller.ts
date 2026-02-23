@@ -33,8 +33,19 @@ export class InternController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách thực tập sinh' })
-  findAll() {
-    return this.service.findAll({ relations: ['user', 'mentor', 'candidate'] });
+  async findAll() {
+    const data = await this.service.findAll({ relations: ['user', 'mentor', 'candidate'] });
+    return {
+      hits: data.map((intern) => ({
+        ...intern,
+        fullName: intern.user?.fullName,
+        email: intern.user?.email,
+      })),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
   }
 
   @Get(':id')
