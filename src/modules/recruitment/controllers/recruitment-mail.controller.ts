@@ -2,19 +2,15 @@ import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { BatchMailService } from '../services/batch-mail.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Recruitment - Emails')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('recruitment/mail')
 export class RecruitmentMailController {
   constructor(private readonly batchMailService: BatchMailService) {}
 
   @Post('batch')
-  @Roles(RoleName.ADMIN, RoleName.HR)
   @ApiOperation({ summary: 'Gửi email hàng loạt cho ứng viên (Mời phỏng vấn/Kết quả)' })
   @ApiBody({
     schema: {

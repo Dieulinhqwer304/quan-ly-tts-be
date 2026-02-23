@@ -3,14 +3,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { EmailTemplateService } from '../services/email-template.service';
 import { CreateEmailTemplateDto, UpdateEmailTemplateDto } from '../dto/email-template.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('System - Email Templates')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(RoleName.ADMIN)
+@UseGuards(JwtAuthGuard)
 @Controller('email-templates')
 export class EmailTemplateController {
   constructor(private readonly service: EmailTemplateService) {}

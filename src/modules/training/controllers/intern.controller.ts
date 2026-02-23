@@ -3,19 +3,16 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
 import { CreateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles, CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 
 @ApiTags('Training - Interns')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('interns')
 export class InternController {
   constructor(private readonly service: InternService) {}
 
   @Get('me/progress')
-  @Roles(RoleName.INTERN)
   @ApiOperation({ summary: 'Lấy tiến độ học tập cá nhân (Dành cho TTS)' })
   async getMyProgress(@CurrentUser() user: any) {
     const intern = await this.service.findByUserId(user.id);
@@ -29,7 +26,6 @@ export class InternController {
   }
 
   @Post()
-  @Roles(RoleName.ADMIN, RoleName.HR)
   @ApiOperation({ summary: 'Tạo hồ sơ thực tập sinh mới' })
   create(@Body() dto: CreateInternDto) {
     return this.service.create(dto);
@@ -48,14 +44,12 @@ export class InternController {
   }
 
   @Patch(':id')
-  @Roles(RoleName.ADMIN, RoleName.HR, RoleName.MENTOR)
   @ApiOperation({ summary: 'Cập nhật thông tin/tiến độ thực tập sinh' })
   update(@Param('id') id: string, @Body() dto: UpdateInternDto) {
     return this.service.update(id, dto);
   }
 
   @Delete(':id')
-  @Roles(RoleName.ADMIN, RoleName.HR)
   @ApiOperation({ summary: 'Xóa hồ sơ thực tập sinh' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);

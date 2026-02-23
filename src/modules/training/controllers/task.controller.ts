@@ -3,20 +3,17 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { TaskService } from '../services/task.service';
 import { CreateTaskDto, UpdateTaskDto, CreateTaskCommentDto } from '../dto/task.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles, CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { TaskStatus } from '../../../common/constants/status.enum';
 
 @ApiTags('Training - Tasks')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('tasks')
 export class TaskController {
   constructor(private readonly service: TaskService) {}
 
   @Post()
-  @Roles(RoleName.ADMIN, RoleName.MENTOR)
   @ApiOperation({ summary: 'Giao nhiệm vụ mới cho thực tập sinh' })
   create(@Body() dto: CreateTaskDto) {
     return this.service.create(dto);
@@ -55,7 +52,6 @@ export class TaskController {
   }
 
   @Delete(':id')
-  @Roles(RoleName.ADMIN, RoleName.MENTOR)
   @ApiOperation({ summary: 'Xóa nhiệm vụ' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);

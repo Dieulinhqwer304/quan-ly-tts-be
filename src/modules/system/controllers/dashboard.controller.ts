@@ -9,12 +9,11 @@ import { JobPosition } from '../../recruitment/entities/job-position.entity';
 import { Interview } from '../../recruitment/entities/interview.entity';
 import { Evaluation } from '../../evaluation/entities/evaluation.entity';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
 import { CandidateStatus, InternStatus, JobPositionStatus } from '../../../common/constants/status.enum';
 
 @ApiTags('System - Dashboard')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('dashboardStats')
 export class DashboardController {
   constructor(

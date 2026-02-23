@@ -16,9 +16,6 @@ import { CandidateService } from '../services/candidate.service';
 import { CreateCandidateDto, UpdateCandidateDto } from '../dto/candidate.dto';
 import { StorageService } from '../../../common/storage/storage.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Recruitment - Candidates')
 @Controller('candidates')
@@ -69,8 +66,7 @@ export class CandidateController {
 
   @Get()
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR, RoleName.MENTOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
   findAll() {
     return this.service.findAll({ relations: ['job', 'user'] });
@@ -78,8 +74,7 @@ export class CandidateController {
 
   @Get(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR, RoleName.MENTOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy chi tiết hồ sơ ứng viên' })
   findOne(@Param('id') id: string) {
     return this.service.findOne(id, { relations: ['job', 'user', 'interviews'] });
@@ -87,8 +82,7 @@ export class CandidateController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Cập nhật trạng thái ứng viên' })
   update(@Param('id') id: string, @Body() dto: UpdateCandidateDto) {
     return this.service.update(id, dto);
@@ -96,8 +90,7 @@ export class CandidateController {
 
   @Post(':id/convert-to-intern')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Chuyển đổi ứng viên thành thực tập sinh chính thức' })
   convertToIntern(@Param('id') id: string, @Body('mentorId') mentorId: string) {
     return this.service.convertToIntern(id, mentorId);
@@ -105,8 +98,7 @@ export class CandidateController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Xóa hồ sơ ứng viên' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);

@@ -3,9 +3,6 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LearningPathService } from '../services/learning-path.service';
 import { CreateLearningPathDto, UpdateLearningPathDto } from '../dto/learning-path.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { Roles } from '../../../common/decorators/current-user.decorator';
-import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Training - Learning Paths')
 @Controller('learning-paths')
@@ -14,8 +11,7 @@ export class LearningPathController {
 
   @Post()
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR, RoleName.MENTOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Tạo lộ trình học tập mới' })
   create(@Body() dto: CreateLearningPathDto) {
     return this.service.create(dto);
@@ -41,8 +37,7 @@ export class LearningPathController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR, RoleName.MENTOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Cập nhật lộ trình học' })
   update(@Param('id') id: string, @Body() dto: UpdateLearningPathDto) {
     return this.service.update(id, dto);
@@ -50,8 +45,7 @@ export class LearningPathController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.HR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Xóa lộ trình học' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);

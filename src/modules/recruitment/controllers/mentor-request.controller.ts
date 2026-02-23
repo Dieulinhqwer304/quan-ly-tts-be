@@ -3,11 +3,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { MentorRequestService } from '../services/mentor-request.service';
 import { CreateMentorRequestDto, UpdateMentorRequestDto } from '../dto/mentor-request.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
 
 @ApiTags('Recruitment - Mentor Requests')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('mentor-requests')
 export class MentorRequestController {
   constructor(private readonly service: MentorRequestService) {}
