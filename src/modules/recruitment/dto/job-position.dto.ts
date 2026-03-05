@@ -17,10 +17,6 @@ export class CreateJobPositionDto {
   @IsNotEmpty()
   department: string;
 
-  @ApiProperty({ default: 'intern' })
-  @IsString()
-  @IsOptional()
-  level?: string;
 
   @ApiProperty()
   @IsNumber()
