@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('evaluations')
 export class EvaluationController {
-  constructor(private readonly service: EvaluationService) {}
+  constructor(private readonly service: EvaluationService) { }
 
   @Post()
   @ApiOperation({ summary: 'Tạo phiếu đánh giá mới cho thực tập sinh' })
@@ -21,6 +21,12 @@ export class EvaluationController {
   @ApiOperation({ summary: 'Lấy danh sách tất cả phiếu đánh giá' })
   findAll() {
     return this.service.findAll({ relations: ['intern', 'mentor'] });
+  }
+
+  @Get('intern/:internId')
+  @ApiOperation({ summary: 'Lấy tất cả đánh giá của một thực tập sinh theo từng giai đoạn' })
+  findByIntern(@Param('internId') internId: string) {
+    return this.service.findByIntern(internId);
   }
 
   @Get(':id')

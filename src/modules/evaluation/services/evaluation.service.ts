@@ -34,6 +34,14 @@ export class EvaluationService extends BaseService<Evaluation> {
     return this.update(id, { decision, decisionReason: reason, status: 'completed' } as any);
   }
 
+  async findByIntern(internId: string): Promise<Evaluation[]> {
+    return this.evaluationRepository.find({
+      where: { internId },
+      relations: ['mentor'],
+      order: { evaluationDate: 'ASC' },
+    });
+  }
+
   private calculateOverallScore(data: any): number {
     const scores = [data.technicalScore, data.attitudeScore, data.teamworkScore, data.progressScore].filter(
       (s) => s !== undefined && s !== null,

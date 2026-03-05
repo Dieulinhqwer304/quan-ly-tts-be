@@ -10,7 +10,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 @Controller('interns')
 export class InternController {
-  constructor(private readonly service: InternService) {}
+  constructor(private readonly service: InternService) { }
 
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin cá nhân của TTS đang đăng nhập' })
@@ -41,7 +41,7 @@ export class InternController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách thực tập sinh' })
   async findAll() {
-    const data = await this.service.findAll({ relations: ['user', 'mentor', 'candidate'] });
+    const data = await this.service.findAll({ relations: ['user', 'mentor', 'candidate', 'evaluations'] });
     return {
       hits: data.map((intern) => ({
         ...intern,
