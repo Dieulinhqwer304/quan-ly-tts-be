@@ -12,14 +12,12 @@ export class UsersService extends BaseService<User> {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
-    @InjectRepository(Role)
-    private roleRepository: Repository<Role>,
   ) {
     super(userRepository);
   }
 
   async create(data: any): Promise<User> {
-    const { email, password, fullName, phone, avatarUrl, roles } = data;
+    const { email, password, fullName, phone, avatarUrl, role } = data;
 
     // Kiểm tra email tồn tại
     const existingUser = await this.userRepository.findOne({ where: { email } });
@@ -31,23 +29,13 @@ export class UsersService extends BaseService<User> {
     const salt = await bcrypt.genSalt();
     const passwordHash = await bcrypt.hash(password || '123456', salt);
 
-    // Xử lý Roles: Nếu có truyền vào thì dùng, không thì lấy mặc định là 'candidate'
-    let assignedRoles = roles;
-    if (!assignedRoles || assignedRoles.length === 0) {
-      const defaultRole = await this.roleRepository.findOne({ where: { name: RoleName.CANDIDATE } });
-      if (!defaultRole) {
-        throw new NotFoundException('Không tìm thấy Role mặc định (candidate). Vui lòng seed dữ liệu Role trước nhé!');
-      }
-      assignedRoles = [defaultRole];
-    }
-
     const user = this.userRepository.create({
       fullName,
       email,
       passwordHash,
       phone,
       avatarUrl,
-      roles: assignedRoles,
+      role: role || RoleName.TTS,
     });
 
     return await this.userRepository.save(user);
@@ -56,15 +44,13 @@ export class UsersService extends BaseService<User> {
   async findByEmail(email: string) {
     return await this.userRepository.findOne({
       where: { email },
-      relations: ['roles', 'roles.permissions'],
-      select: ['id', 'email', 'fullName', 'passwordHash', 'status'],
+      select: ['id', 'email', 'fullName', 'passwordHash', 'status', 'role'],
     });
   }
 
   async findOneWithRoles(id: string) {
     const user = await this.userRepository.findOne({
       where: { id },
-      relations: ['roles', 'roles.permissions'],
     });
     if (!user) {
       throw new NotFoundException('User NOT found');

@@ -34,7 +34,7 @@ export class AuthService {
     const payload = {
       sub: user.id,
       email: user.email,
-      roles: user.roles.map((role: any) => role.name),
+      role: user.role,
     };
 
     await this.usersService.updateLastLogin(user.id);
@@ -45,10 +45,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         fullName: user.fullName,
-        roles: user.roles.map((role: any) => ({
-          name: role.name,
-          displayName: role.displayName,
-        })),
+        role: user.role,
       },
     };
   }

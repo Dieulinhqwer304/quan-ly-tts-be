@@ -8,15 +8,12 @@ import { InternService } from '../../training/services/intern.service';
 import { MailerService } from '../../../providers/mailer/mailer.service';
 import { CandidateStatus, InternStatus } from '../../../common/constants/status.enum';
 import { RoleName } from '../../../common/constants/roles.enum';
-import { Role } from '../../auth/entities/role.entity';
 
 @Injectable()
 export class CandidateService extends BaseService<Candidate> {
   constructor(
     @InjectRepository(Candidate)
     private readonly candidateRepository: Repository<Candidate>,
-    @InjectRepository(Role)
-    private readonly roleRepository: Repository<Role>,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => InternService))
@@ -108,13 +105,6 @@ export class CandidateService extends BaseService<Candidate> {
       throw new ConflictException('Ứng viên này đã được chuyển thành thực tập sinh rồi nhé!');
     }
 
-    const internRole = await this.roleRepository.findOne({
-      where: { name: RoleName.INTERN },
-    });
-    if (!internRole) {
-      throw new NotFoundException('Không tìm thấy Role "Intern" trong hệ thống bạn ơi!');
-    }
-
     // 0. Khởi tạo Username & Random Password
     const generatedEmail = await this.generateSVTechEmail(candidate.fullName);
     const generatedPassword = this.generateRandomPassword(8);
@@ -126,7 +116,7 @@ export class CandidateService extends BaseService<Candidate> {
       password: generatedPassword,
       phone: candidate.phone,
       avatarUrl: candidate.avatarUrl,
-      roles: [internRole],
+      role: RoleName.TTS,
     } as any);
 
     // 2. Tạo bản ghi Intern

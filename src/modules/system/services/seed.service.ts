@@ -2,8 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User } from '../../auth/entities/user.entity';
-import { Role } from '../../auth/entities/role.entity';
-import { Permission } from '../../auth/entities/permission.entity';
 import { RoleName } from '../../../common/constants/roles.enum';
 import { RecruitmentPlan } from '../../recruitment/entities/recruitment-plan.entity';
 import { JobPosition } from '../../recruitment/entities/job-position.entity';
@@ -26,7 +24,7 @@ import { Evaluation } from '../../evaluation/entities/evaluation.entity';
 export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
-  constructor(private dataSource: DataSource) { }
+  constructor(private dataSource: DataSource) {}
 
   async seed() {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -36,59 +34,21 @@ export class SeedService {
     try {
       this.logger.log('Seeding started...');
 
-      // 1. Seed Permissions
-      const permissions = [
-        { name: 'user.view', displayName: 'Xem người dùng', module: 'admin' },
-        { name: 'user.create', displayName: 'Tạo người dùng', module: 'admin' },
-        { name: 'recruitment.plan.view', displayName: 'Xem kế hoạch tuyển dụng', module: 'recruitment' },
-        { name: 'recruitment.candidate.view', displayName: 'Xem ứng viên', module: 'recruitment' },
-      ];
-
-      const savedPermissions: Permission[] = [];
-      for (const p of permissions) {
-        let perm = await queryRunner.manager.findOne(Permission, { where: { name: p.name } });
-        if (!perm) {
-          perm = queryRunner.manager.create(Permission, p);
-          perm = await queryRunner.manager.save(perm);
-        }
-        savedPermissions.push(perm);
-      }
-
-      // 2. Seed Roles
-      const roles = [
-        { name: RoleName.ADMIN, displayName: 'Quản trị viên' },
-        { name: RoleName.HR, displayName: 'Thành viên HR' },
-        { name: RoleName.MENTOR, displayName: 'Người hướng dẫn' },
-        { name: RoleName.INTERN, displayName: 'Thực tập sinh' },
-        { name: RoleName.CANDIDATE, displayName: 'Ứng viên' },
-        { name: RoleName.DIRECTOR, displayName: 'Giám đốc' },
-      ];
-
-      const roleMap = new Map<string, Role>();
-      for (const r of roles) {
-        let role = await queryRunner.manager.findOne(Role, { where: { name: r.name } });
-        if (!role) {
-          role = queryRunner.manager.create(Role, { ...r, permissions: savedPermissions });
-          role = await queryRunner.manager.save(role);
-        }
-        roleMap.set(r.name, role);
-      }
-
-      // 3. Seed Users
+      // 1. Seed Users
       const salt = await bcrypt.genSalt();
       const passwordHash = await bcrypt.hash('123456', salt);
 
       const users = [
-        { fullName: 'Admin System', email: 'admin@system.com', passwordHash, roles: [roleMap.get(RoleName.ADMIN)!] },
-        { fullName: 'HR Manager', email: 'hr@system.com', passwordHash, roles: [roleMap.get(RoleName.HR)!] },
-        { fullName: 'Mentor John', email: 'mentor@system.com', passwordHash, roles: [roleMap.get(RoleName.MENTOR)!] },
+        { fullName: 'Admin System', email: 'admin@system.com', passwordHash, role: RoleName.SUPER_ADMIN },
+        { fullName: 'HR Manager', email: 'hr@system.com', passwordHash, role: RoleName.HR },
+        { fullName: 'Mentor John', email: 'mentor@system.com', passwordHash, role: RoleName.MENTOR },
         {
           fullName: 'Director Sam',
           email: 'director@system.com',
           passwordHash,
-          roles: [roleMap.get(RoleName.DIRECTOR)!],
+          role: RoleName.DIRECTOR,
         },
-        { fullName: 'Intern Bob', email: 'intern@system.com', passwordHash, roles: [roleMap.get(RoleName.INTERN)!] },
+        { fullName: 'Intern Bob', email: 'intern@system.com', passwordHash, role: RoleName.TTS },
       ];
 
       const userMap = new Map<string, User>();

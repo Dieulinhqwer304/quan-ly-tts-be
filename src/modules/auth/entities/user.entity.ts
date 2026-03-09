@@ -1,7 +1,6 @@
-import { Entity, Column, ManyToMany, JoinTable, OneToOne } from 'typeorm';
+import { Entity, Column, OneToOne } from 'typeorm';
 import { BaseEntity } from '@/common/entities/base.entity';
-import { Role } from './role.entity';
-import { UserStatus } from '@/common/constants/roles.enum';
+import { UserStatus, RoleName } from '@/common/constants/roles.enum';
 
 @Entity('users')
 export class User extends BaseEntity {
@@ -36,11 +35,10 @@ export class User extends BaseEntity {
   @Column({ name: 'last_login_at', nullable: true })
   lastLoginAt: Date;
 
-  @ManyToMany(() => Role)
-  @JoinTable({
-    name: 'user_roles',
-    joinColumn: { name: 'user_id', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
+  @Column({
+    type: 'enum',
+    enum: RoleName,
+    default: RoleName.TTS, // Tts là loại user thấp nhất mặc định
   })
-  roles: Role[];
+  role: RoleName;
 }

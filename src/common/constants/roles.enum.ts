@@ -1,10 +1,10 @@
 export enum RoleName {
+  SUPER_ADMIN = 'super_admin',
   ADMIN = 'admin',
   HR = 'hr',
   MENTOR = 'mentor',
   DIRECTOR = 'director',
-  INTERN = 'intern',
-  CANDIDATE = 'candidate',
+  TTS = 'intern', // Thực tập sinh
 }
 
 export enum UserStatus {

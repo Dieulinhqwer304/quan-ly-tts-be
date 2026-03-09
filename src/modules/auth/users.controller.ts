@@ -13,13 +13,13 @@ export class UsersController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tất cả người dùng' })
   async findAll() {
-    const data = await this.service.findAll({ relations: ['roles'] });
+    const data = await this.service.findAll();
     return {
       hits: data.map((user) => ({
         ...user,
         key: user.id, // UI uses 'key'
         name: user.fullName,
-        role: user.roles?.[0]?.name?.charAt(0).toUpperCase() + user.roles?.[0]?.name?.slice(1) || 'User',
+        role: user.role?.charAt(0).toUpperCase() + user.role?.slice(1) || 'User',
         status: user.status === 'active' ? 'Active' : 'Inactive',
         lastLogin: '2024-03-16 08:00', // Mock for UI
       })),
@@ -33,7 +33,7 @@ export class UsersController {
   @Get(':id')
   @ApiOperation({ summary: 'Lấy thông tin chi tiết một người dùng' })
   findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['roles'] });
+    return this.service.findOne(id);
   }
 
   @Patch(':id')
