@@ -23,8 +23,6 @@ export class JobPosition extends BaseEntity {
   @Column()
   department: string;
 
-  @Column({ default: 'intern' })
-  level: string;
 
   @Column({ name: 'required_quantity' })
   requiredQuantity: number;

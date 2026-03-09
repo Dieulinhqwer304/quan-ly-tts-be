@@ -1,9 +1,3 @@
-export enum MentorRequestStatus {
-  PENDING = 'pending',
-  APPROVED = 'approved',
-  REJECTED = 'rejected',
-}
-
 export enum RecruitmentPlanStatus {
   PLAN_PENDING_APPROVAL = 'pending_approval',
   PLAN_ACTIVE = 'active',
@@ -34,20 +28,6 @@ export enum InterviewStatus {
   COMPLETED = 'completed',
   CANCELLED = 'cancelled',
   RESCHEDULED = 'rescheduled',
-}
-
-export enum OnboardingStatus {
-  IN_PROGRESS = 'in_progress',
-  DELAYED = 'delayed',
-  COMPLETED = 'completed',
-  CANCELLED = 'cancelled',
-}
-
-export enum OnboardingStepStatus {
-  WAIT = 'wait',
-  PROCESS = 'process',
-  FINISH = 'finish',
-  ERROR = 'error',
 }
 
 export enum InternStage {

@@ -26,7 +26,7 @@ import { Evaluation } from '../../evaluation/entities/evaluation.entity';
 export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
-  constructor(private dataSource: DataSource) {}
+  constructor(private dataSource: DataSource) { }
 
   async seed() {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -125,7 +125,6 @@ export class SeedService {
           code: 'JOB-001',
           title: 'Frontend Developer Intern',
           department: 'IT',
-          level: 'intern',
           requiredQuantity: 5,
           filledQuantity: 0,
           status: JobPositionStatus.JOB_OPEN,
@@ -261,8 +260,8 @@ export class SeedService {
             totalPositions: 8,
             expectedStart: '2025-06-01',
             positions: [
-              { title: 'Frontend Intern', count: 5, requirements: 'React, TS', level: 'Intern' },
-              { title: 'Backend Intern', count: 3, requirements: 'Node, Nest', level: 'Intern' },
+              { title: 'Frontend Intern', count: 5, requirements: 'React, TS' },
+              { title: 'Backend Intern', count: 3, requirements: 'Node, Nest' },
             ],
             justification: 'Cần bổ sung nhân lực cho dự án mới G-Tech. Các ứng viên sẽ hỗ trợ team core.',
           },
