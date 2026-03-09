@@ -19,7 +19,10 @@ export enum CandidateStatus {
   SHORTLISTED = 'shortlisted',
   INTERVIEW_SCHEDULED = 'interview_scheduled',
   PASSED_INTERVIEW = 'passed_interview',
+  OFFER = 'offer',
   REJECTED = 'rejected',
+  REJECTED_CV = 'rejected_cv',
+  REJECTED_INTERVIEW = 'rejected_interview',
   CONVERTED_TO_INTERN = 'converted_to_intern',
 }
 

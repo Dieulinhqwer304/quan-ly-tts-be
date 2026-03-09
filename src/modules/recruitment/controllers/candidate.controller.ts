@@ -1,3 +1,4 @@
+import { In } from 'typeorm';
 import {
   Controller,
   Get,
@@ -71,9 +72,16 @@ export class CandidateController {
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
   async findAll(@Query() query: any) {
     const where: any = {};
+
     if (query.status && query.status !== 'all') {
-      where.status = query.status.toLowerCase(); // Standardize case for enum
+      if (query.status === 'cv_dat') {
+        // Tab "CV đạt" gộp shortlisted + cv_screened
+        where.status = In(['shortlisted', 'cv_screened']);
+      } else {
+        where.status = query.status.toLowerCase();
+      }
     }
+
     const data = await this.service.findAll({
       where,
       relations: ['job', 'user'],
@@ -82,19 +90,27 @@ export class CandidateController {
       hits: data.map((can) => ({
         ...can,
         name: can.fullName,
-        fullName: can.fullName, // UI uses both name and fullName in different places
-        avatar: can.avatarUrl || `https://i.pravatar.cc/150?u=${can.id}`, // Mock avatar if empty
+        fullName: can.fullName,
+        avatar: can.avatarUrl || `https://i.pravatar.cc/150?u=${can.id}`,
         appliedForTitle: can.job?.title || 'N/A',
         appliedDate: can.appliedDate ? new Date(can.appliedDate).toLocaleDateString('vi-VN') : 'N/A',
-        timeAgo: 'Mới đây', // Simulating timeAgo
-        matchScore: can.matchScore || Math.floor(Math.random() * 40) + 60, // Simulate score if null for UI beauty
-        status: can.status, // KEEP RAW STATUS for UI logic, the UI maps it to labels
+        timeAgo: 'Mới đây',
+        matchScore: can.matchScore || Math.floor(Math.random() * 40) + 60,
+        status: can.status,
       })),
       pagination: {
         totalRows: data.length,
         totalPages: 1,
       },
     };
+  }
+
+  @Get('summary')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Lấy số lượng ứng viên theo từng trạng thái (dùng cho tab badge)' })
+  getSummary() {
+    return this.service.getSummary();
   }
 
   @Get(':id')

@@ -29,6 +29,26 @@ export class CandidateService extends BaseService<Candidate> {
     return await this.update(id, { status } as any);
   }
 
+  async getSummary(): Promise<Record<string, number>> {
+    const rows = await this.candidateRepository
+      .createQueryBuilder('c')
+      .select('c.status', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('c.status')
+      .getRawMany();
+
+    const summary: Record<string, number> = { total: 0 };
+    for (const row of rows) {
+      summary[row.status] = Number(row.count);
+      summary.total += Number(row.count);
+    }
+
+    // cv_dat = shortlisted + cv_screened
+    summary['cv_dat'] = (summary['shortlisted'] || 0) + (summary['cv_screened'] || 0);
+
+    return summary;
+  }
+
   async convertToIntern(candidateId: string, mentorId: string, track?: string): Promise<any> {
     const candidate = await this.candidateRepository.findOne({
       where: { id: candidateId },
