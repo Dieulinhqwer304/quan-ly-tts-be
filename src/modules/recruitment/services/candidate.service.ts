@@ -5,6 +5,7 @@ import { BaseService } from '../../../common/services/base.service';
 import { Candidate } from '../entities/candidate.entity';
 import { UsersService } from '../../auth/users.service';
 import { InternService } from '../../training/services/intern.service';
+import { MailerService } from '../../../providers/mailer/mailer.service';
 import { CandidateStatus, InternStatus } from '../../../common/constants/status.enum';
 import { RoleName } from '../../../common/constants/roles.enum';
 import { Role } from '../../auth/entities/role.entity';
@@ -20,9 +21,53 @@ export class CandidateService extends BaseService<Candidate> {
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => InternService))
     private readonly internService: InternService,
+    private readonly mailerService: MailerService,
     private readonly dataSource: DataSource,
   ) {
     super(candidateRepository);
+  }
+
+  private generateRandomPassword(length = 8): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()';
+    let password = '';
+    for (let i = 0; i < length; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return password;
+  }
+
+  private removeVietnameseAccents(str: string): string {
+    return str
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+  }
+
+  private async generateSVTechEmail(fullName: string): Promise<string> {
+    const cleanName = this.removeVietnameseAccents(fullName);
+    const parts = cleanName.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return `intern_${Date.now()}@svtech.com.vn`;
+
+    const firstName = parts.pop()!;
+    let emailPrefix = firstName;
+    for (const part of parts) {
+      emailPrefix += part.charAt(0);
+    }
+
+    let emailStr = `${emailPrefix}@svtech.com.vn`;
+    let count = 1;
+    while (true) {
+      const existing = await this.usersService.findByEmail(emailStr);
+      if (!existing) {
+        break;
+      }
+      emailStr = `${emailPrefix}${count}@svtech.com.vn`;
+      count++;
+    }
+    return emailStr;
   }
 
   async updateStatus(id: string, status: CandidateStatus): Promise<Candidate> {
@@ -70,11 +115,15 @@ export class CandidateService extends BaseService<Candidate> {
       throw new NotFoundException('Không tìm thấy Role "Intern" trong hệ thống bạn ơi!');
     }
 
+    // 0. Khởi tạo Username & Random Password
+    const generatedEmail = await this.generateSVTechEmail(candidate.fullName);
+    const generatedPassword = this.generateRandomPassword(8);
+
     // 1. Tạo User mới cho Intern
     const newUser = await this.usersService.create({
-      email: candidate.email,
+      email: generatedEmail, // Tài khoản svtech tự map
       fullName: candidate.fullName,
-      password: 'Intern@123', // Mật khẩu mặc định
+      password: generatedPassword,
       phone: candidate.phone,
       avatarUrl: candidate.avatarUrl,
       roles: [internRole],
@@ -97,11 +146,37 @@ export class CandidateService extends BaseService<Candidate> {
     candidate.userId = newUser.id;
     await this.candidateRepository.save(candidate);
 
+    // 4. Gửi email chứa username/password cho thực tập sinh (với email cá nhân lúc ứng tuyển)
+    const emailBody = `
+      <h3>Chúc mừng bạn đã chính thức trở thành Thực tập sinh tại SV Technologies JSC! 🎉</h3>
+      <p>Chào <b>${candidate.fullName}</b>,</p>
+      <p>Đây là thông tin tài khoản nội bộ của bạn để truy cập hệ thống dành cho Thực tập sinh:</p>
+      <ul>
+        <li>Username (Email công ty): <b>${generatedEmail}</b></li>
+        <li>Password tạm thời: <b>${generatedPassword}</b></li>
+      </ul>
+      <p>Vui lòng đăng nhập và đổi mật khẩu bằng tính năng quản lý tài khoản trên cổng thông tin.</p>
+      <p>Trân trọng,<br/>Bộ phận Tuyển dụng (HR) - SVTech</p>
+    `;
+
+    try {
+      await this.mailerService.sendMail({
+        to: candidate.email,
+        subject: 'Thông tin tài khoản Cổng Thực Tập Sinh - SVTech',
+        html: emailBody,
+      });
+    } catch (err) {
+      console.error('[CandidateService] Lỗi gửi email tạo tài khoản Intern:', err);
+    }
+
     return {
       message: 'Chúc mừng! Đã chuyển đổi ứng viên thành thực tập sinh thành công! 🎉',
       internId: intern.id,
       userId: newUser.id,
-      defaultPassword: 'Intern@123',
+      newAccount: {
+        username: generatedEmail,
+        password: generatedPassword,
+      },
     };
   }
 }
