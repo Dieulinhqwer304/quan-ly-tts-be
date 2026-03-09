@@ -39,7 +39,8 @@ export class SeedService {
       const passwordHash = await bcrypt.hash('123456', salt);
 
       const users = [
-        { fullName: 'Admin System', email: 'admin@system.com', passwordHash, role: RoleName.SUPER_ADMIN },
+        { fullName: 'Super Admin', email: 'superadmin@system.com', passwordHash, role: RoleName.SUPER_ADMIN },
+        { fullName: 'Admin System', email: 'admin@system.com', passwordHash, role: RoleName.ADMIN },
         { fullName: 'HR Manager', email: 'hr@system.com', passwordHash, role: RoleName.HR },
         { fullName: 'Mentor John', email: 'mentor@system.com', passwordHash, role: RoleName.MENTOR },
         {
