@@ -56,4 +56,32 @@ export class BatchMailService {
     this.logger.log(`[BatchMailService] Hoàn tất! Thành công: ${results.success}, Thất bại: ${results.failed}`);
     return results;
   }
+
+  /**
+   * Gửi email hàng loạt với nội dung đã render sẵn từ FE (không cần lookup template DB)
+   */
+  async sendDirectBatchEmail(subject: string, recipients: { email: string; fullName: string; htmlBody: string }[]) {
+    this.logger.log(`[BatchMailService] Gửi trực tiếp ${recipients.length} email...`);
+
+    const results = { success: 0, failed: 0, details: [] as any[] };
+
+    for (const recipient of recipients) {
+      try {
+        await this.mailerService.sendMail({
+          to: recipient.email,
+          subject,
+          html: recipient.htmlBody,
+        });
+        results.success++;
+        results.details.push({ email: recipient.email, status: 'sent' });
+      } catch (err) {
+        this.logger.error(`[BatchMailService] Lỗi gửi mail cho ${recipient.email}: ${err.message}`);
+        results.failed++;
+        results.details.push({ email: recipient.email, status: 'failed', error: err.message });
+      }
+    }
+
+    this.logger.log(`[BatchMailService] Hoàn tất! Thành công: ${results.success}, Thất bại: ${results.failed}`);
+    return results;
+  }
 }

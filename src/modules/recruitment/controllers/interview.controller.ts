@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InterviewService } from '../services/interview.service';
-import { CreateInterviewDto, UpdateInterviewDto } from '../dto/interview.dto';
+import { CreateInterviewDto, UpdateInterviewDto, CreateBatchInterviewDto } from '../dto/interview.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 
 @ApiTags('Recruitment - Interviews')
@@ -15,6 +15,12 @@ export class InterviewController {
   @ApiOperation({ summary: 'Lên lịch phỏng vấn mới' })
   create(@Body() dto: CreateInterviewDto) {
     return this.service.create(dto);
+  }
+
+  @Post('batch')
+  @ApiOperation({ summary: 'Tạo hàng loạt lịch phỏng vấn với tự động chia giờ' })
+  createBatch(@Body() dto: CreateBatchInterviewDto) {
+    return this.service.createBatch(dto);
   }
 
   @Get()
