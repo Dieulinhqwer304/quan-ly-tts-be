@@ -24,9 +24,14 @@ WORKDIR /app
 
 COPY package.json yarn.lock ./
 
-# Cài chỉ production deps + dọn cache
+# Báo cho yarn và một số bindings C++ biết là đang ở mode production
+ENV NODE_ENV=production
+
+# Cài chỉ production deps + dọn cache + xoá thư mục thừa/file rác để tiết kiệm thêm 20-30MB
 RUN yarn install --frozen-lockfile --production && \
-    yarn cache clean
+    yarn cache clean && \
+    find node_modules -type f -name "*.md" -delete && \
+    find node_modules -type f -name "*.map" -delete
 
 # ============================================================
 # STAGE 3: Final — image chạy production, nhỏ nhất có thể
@@ -34,6 +39,9 @@ RUN yarn install --frozen-lockfile --production && \
 FROM node:20-alpine
 
 WORKDIR /app
+
+# Khai báo môi trường để NestJS & Express chạy nhanh hơn, tắt các debug log
+ENV NODE_ENV=production
 
 # Thêm user non-root để bảo mật (không chạy với quyền root)
 RUN addgroup -g 1001 -S nodejs && \
