@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DeepPartial, Repository } from 'typeorm';
+import { DeepPartial, QueryFailedError, Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { RecruitmentPlan } from '../entities/recruitment-plan.entity';
 import { RecruitmentPlanStatus } from '../../../common/constants/status.enum';
@@ -16,6 +16,9 @@ type RecruitmentPlanExtraPayload = {
 
 @Injectable()
 export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
+  private static readonly JOB_CODE_UNIQUE_CONSTRAINT = 'UQ_63cb5feb8df11985f3a9adafc6f';
+  private static readonly MAX_RETRIES = 5;
+
   constructor(
     @InjectRepository(RecruitmentPlan)
     private readonly recruitmentPlanRepository: Repository<RecruitmentPlan>,
@@ -25,6 +28,38 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     private readonly jobPositionRepository: Repository<JobPosition>,
   ) {
     super(recruitmentPlanRepository);
+  }
+
+  private async sleep(ms: number): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  private async getLatestJobCodeIndex(): Promise<number> {
+    const raw = await this.jobPositionRepository
+      .createQueryBuilder('job')
+      .withDeleted()
+      .select("COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)", 'maxCode')
+      .where("job.code ~ '^JOB-[0-9]+$'")
+      .getRawOne<{ maxCode: string }>();
+
+    return Number(raw?.maxCode ?? 0);
+  }
+
+  private isJobCodeUniqueViolation(error: unknown): boolean {
+    if (!(error instanceof QueryFailedError)) {
+      return false;
+    }
+
+    const pgError = error as QueryFailedError & {
+      code?: string;
+      constraint?: string;
+      driverError?: { code?: string; constraint?: string };
+    };
+
+    const code = pgError.driverError?.code ?? pgError.code;
+    const constraint = pgError.driverError?.constraint ?? pgError.constraint;
+
+    return code === '23505' && constraint === RecruitmentPlanService.JOB_CODE_UNIQUE_CONSTRAINT;
   }
 
   private normalizePositions(raw: Array<Record<string, unknown>> = []) {
@@ -47,8 +82,8 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
   private async generateJobCodes(amount: number): Promise<string[]> {
     if (amount <= 0) return [];
 
-    const existingCount = await this.jobPositionRepository.count();
-    const startIndex = existingCount + 1;
+    const latestJobCodeIndex = await this.getLatestJobCodeIndex();
+    const startIndex = latestJobCodeIndex + 1;
 
     return Array.from({ length: amount }, (_, i) => `JOB-${(startIndex + i).toString().padStart(3, '0')}`);
   }
@@ -68,19 +103,33 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
 
     await this.jobPositionRepository.delete({ recruitmentPlanId: plan.id });
 
-    const generatedCodes = await this.generateJobCodes(normalizedPositions.length);
+    for (let attempt = 0; attempt < RecruitmentPlanService.MAX_RETRIES; attempt += 1) {
+      const generatedCodes = await this.generateJobCodes(normalizedPositions.length);
 
-    const mappedPositions: DeepPartial<JobPosition>[] = normalizedPositions.map((item, index) => ({
-      code: generatedCodes[index],
-      title: item.title,
-      recruitmentPlanId: plan.id,
-      department: plan.department,
-      requiredQuantity: item.count,
-      description: plan.description,
-      requirements: item.requirements,
-    }));
+      const mappedPositions: DeepPartial<JobPosition>[] = normalizedPositions.map((item, index) => ({
+        code: generatedCodes[index],
+        title: item.title,
+        recruitmentPlanId: plan.id,
+        department: plan.department,
+        requiredQuantity: item.count,
+        description: plan.description,
+        requirements: item.requirements,
+      }));
 
-    await this.jobPositionRepository.save(this.jobPositionRepository.create(mappedPositions));
+      try {
+        await this.jobPositionRepository.save(this.jobPositionRepository.create(mappedPositions));
+        return;
+      } catch (error) {
+        const isLastAttempt = attempt === RecruitmentPlanService.MAX_RETRIES - 1;
+        if (!this.isJobCodeUniqueViolation(error) || isLastAttempt) {
+          throw error;
+        }
+
+        await this.sleep(25 + Math.floor(Math.random() * 25));
+      }
+    }
+
+    throw new ConflictException('Duplicate job code detected while syncing plan job positions. Please retry.');
   }
 
   private async upsertRecruitmentApproval(
