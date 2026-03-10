@@ -3,10 +3,14 @@ import { Repository, DeepPartial, FindOneOptions, FindManyOptions } from 'typeor
 import { BaseEntity } from '../entities/base.entity';
 
 export abstract class BaseService<T extends BaseEntity> {
-  constructor(protected readonly repository: Repository<T>) {}
+  constructor(protected readonly repository: Repository<T>) { }
 
   async findAll(options?: FindManyOptions<T>): Promise<T[]> {
-    return await this.repository.find(options);
+    const finalOptions: FindManyOptions<T> = {
+      order: { createdAt: 'DESC' } as any,
+      ...options,
+    };
+    return await this.repository.find(finalOptions);
   }
 
   async findOne(id: any, options?: FindOneOptions<T>): Promise<T> {
