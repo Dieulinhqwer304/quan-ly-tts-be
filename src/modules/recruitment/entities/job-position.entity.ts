@@ -58,13 +58,6 @@ export class JobPosition extends BaseEntity {
   })
   status: JobPositionStatus;
 
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'created_by' })
-  creator: User;
-
-  @Column({ name: 'created_by' })
-  createdBy: string;
-
   @OneToMany(() => Candidate, (candidate) => candidate.job)
   candidates: Candidate[];
 }

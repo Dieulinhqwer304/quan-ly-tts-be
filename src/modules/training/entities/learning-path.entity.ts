@@ -14,13 +14,6 @@ export class LearningPath extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   description: string;
 
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'created_by' })
-  creator: User;
-
-  @Column({ name: 'created_by' })
-  createdBy: string;
-
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 

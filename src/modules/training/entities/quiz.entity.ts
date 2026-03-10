@@ -40,13 +40,6 @@ export class Quiz extends BaseEntity {
   @Column({ name: 'total_questions', nullable: true })
   totalQuestions: number;
 
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'created_by' })
-  creator: User;
-
-  @Column({ name: 'created_by' })
-  createdBy: string;
-
   @OneToMany(() => QuizQuestion, (question) => question.quiz)
   questions: QuizQuestion[];
 

@@ -31,13 +31,6 @@ export class RecruitmentPlan extends BaseEntity {
   })
   status: RecruitmentPlanStatus;
 
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'created_by' })
-  creator: User;
-
-  @Column({ name: 'created_by' })
-  createdBy: string;
-
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'approved_by' })
   approver: User;

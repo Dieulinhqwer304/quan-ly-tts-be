@@ -24,7 +24,7 @@ import { Evaluation } from '../../evaluation/entities/evaluation.entity';
 export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
-  constructor(private dataSource: DataSource) {}
+  constructor(private dataSource: DataSource) { }
 
   async seed() {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -74,7 +74,6 @@ export class SeedService {
           startDate: new Date('2025-01-01'),
           endDate: new Date('2025-03-31'),
           status: RecruitmentPlanStatus.PLAN_ACTIVE,
-          createdBy: userMap.get('admin@system.com')!.id,
         });
         plan = await queryRunner.manager.save(plan);
       }
@@ -90,7 +89,6 @@ export class SeedService {
           filledQuantity: 0,
           status: JobPositionStatus.JOB_OPEN,
           recruitmentPlanId: plan.id,
-          createdBy: userMap.get('hr@system.com')!.id,
         });
         job = await queryRunner.manager.save(job);
       }
@@ -116,7 +114,6 @@ export class SeedService {
           track: 'Frontend Development',
           title: 'Lộ trình phát triển Frontend',
           description: 'Học React, NextJS và các công cụ hiện đại',
-          createdBy: userMap.get('admin@system.com')!.id,
         });
         learningPath = await queryRunner.manager.save(learningPath);
 

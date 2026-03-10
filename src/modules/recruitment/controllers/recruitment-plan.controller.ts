@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('recruitment-plans')
 export class RecruitmentPlanController {
-  constructor(private readonly service: RecruitmentPlanService) {}
+  constructor(private readonly service: RecruitmentPlanService) { }
 
   @Post()
   @ApiOperation({ summary: 'Tạo kế hoạch tuyển dụng mới' })
@@ -18,9 +18,8 @@ export class RecruitmentPlanController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Lấy danh sách kế hoạch tuyển dụng' })
   async findAll() {
-    const data = await this.service.findAll({ relations: ['creator', 'jobPositions'] });
+    const data = await this.service.findAll({ relations: ['jobPositions'] });
     return {
       hits: data.map((plan) => ({
         ...plan,
@@ -37,7 +36,7 @@ export class RecruitmentPlanController {
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết kế hoạch' })
   findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['creator', 'jobPositions'] });
+    return this.service.findOne(id, { relations: ['jobPositions'] });
   }
 
   @Patch(':id')
