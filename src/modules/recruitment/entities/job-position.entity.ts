@@ -13,7 +13,7 @@ export class JobPosition extends BaseEntity {
   @Column()
   title: string;
 
-  @ManyToOne(() => RecruitmentPlan, (plan) => plan.jobPositions)
+  @ManyToOne(() => RecruitmentPlan, (plan) => plan.jobPositions, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recruitment_plan_id' })
   recruitmentPlan: RecruitmentPlan;
 

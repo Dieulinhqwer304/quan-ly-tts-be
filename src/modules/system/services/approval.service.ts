@@ -7,6 +7,12 @@ import { RecruitmentPlan } from '../../recruitment/entities/recruitment-plan.ent
 import { Candidate } from '../../recruitment/entities/candidate.entity';
 import { RecruitmentPlanStatus, CandidateStatus } from '../../../common/constants/status.enum';
 
+export type ApprovalUpdatePayload = {
+  status: 'Approved' | 'Rejected' | 'Adjusting';
+  notes?: string;
+  approverId?: string;
+};
+
 @Injectable()
 export class ApprovalService extends BaseService<Approval> {
   constructor(
@@ -20,21 +26,45 @@ export class ApprovalService extends BaseService<Approval> {
     super(approvalRepository);
   }
 
-  async update(id: string, data: any): Promise<Approval> {
+  async update(id: string, data: ApprovalUpdatePayload): Promise<Approval> {
     const approval = await this.findOne(id);
-    const updatedApproval = await super.update(id, data);
+    const updatedApproval = await super.update(id, {
+      status: data.status,
+      notes: data.notes,
+    });
+
+    const hasValidEntityId =
+      typeof approval.entityId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(approval.entityId);
+
+    if (!hasValidEntityId) {
+      return updatedApproval;
+    }
 
     // Xử lý logic nghiệp vụ khi Giám đốc phê duyệt/từ chối
     if (approval.type === 'Recruitment') {
-      const isApproved = data.status === 'Approved';
-      const planStatus = isApproved ? RecruitmentPlanStatus.PLAN_ACTIVE : RecruitmentPlanStatus.PLAN_REJECTED;
-
-      await this.planRepository.update(approval.entityId, {
-        status: planStatus,
-        rejectionReason: !isApproved ? data.notes : undefined,
-        approvedBy: isApproved ? data.approverId : undefined,
-        approvedAt: isApproved ? new Date() : undefined,
-      });
+      if (data.status === 'Approved') {
+        await this.planRepository.update(approval.entityId, {
+          status: RecruitmentPlanStatus.PLAN_ACTIVE,
+          rejectionReason: undefined,
+          approvedBy: data.approverId,
+          approvedAt: new Date(),
+        });
+      } else if (data.status === 'Rejected') {
+        await this.planRepository.update(approval.entityId, {
+          status: RecruitmentPlanStatus.PLAN_REJECTED,
+          rejectionReason: data.notes,
+          approvedBy: undefined,
+          approvedAt: undefined,
+        });
+      } else if (data.status === 'Adjusting') {
+        await this.planRepository.update(approval.entityId, {
+          status: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+          rejectionReason: data.notes,
+          approvedBy: undefined,
+          approvedAt: undefined,
+        });
+      }
     } else if (approval.type === 'Conversion') {
       const isApproved = data.status === 'Approved';
       const candidateStatus = isApproved ? CandidateStatus.CONVERTED_TO_INTERN : CandidateStatus.SHORTLISTED;

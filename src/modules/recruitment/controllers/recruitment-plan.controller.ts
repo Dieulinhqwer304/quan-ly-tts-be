@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('recruitment-plans')
 export class RecruitmentPlanController {
-  constructor(private readonly service: RecruitmentPlanService) { }
+  constructor(private readonly service: RecruitmentPlanService) {}
 
   @Post()
   @ApiOperation({ summary: 'Tạo kế hoạch tuyển dụng mới' })
@@ -24,7 +24,6 @@ export class RecruitmentPlanController {
       hits: data.map((plan) => ({
         ...plan,
         candidates: plan.jobPositions?.reduce((acc, job) => acc + (job.filledQuantity || 0), 0) || 0,
-        status: plan.status === 'active' ? 'Active' : plan.status === 'pending_approval' ? 'Pending' : 'Closed',
       })),
       pagination: {
         totalRows: data.length,
@@ -40,9 +39,15 @@ export class RecruitmentPlanController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Cập nhật kế hoạch (Gồm cả phê duyệt)' })
+  @ApiOperation({ summary: 'Cập nhật thông tin kế hoạch tuyển dụng' })
   update(@Param('id') id: string, @Body() dto: UpdateRecruitmentPlanDto) {
     return this.service.update(id, dto);
+  }
+
+  @Patch(':id/submit')
+  @ApiOperation({ summary: 'Gửi (hoặc gửi lại) kế hoạch để Director phê duyệt' })
+  submit(@Param('id') id: string, @Body() dto: Partial<UpdateRecruitmentPlanDto>) {
+    return this.service.submitForApproval(id, dto);
   }
 
   @Delete(':id')

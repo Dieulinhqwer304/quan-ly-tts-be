@@ -44,6 +44,6 @@ export class RecruitmentPlan extends BaseEntity {
   @Column({ name: 'rejection_reason', type: 'text', nullable: true })
   rejectionReason: string;
 
-  @OneToMany(() => JobPosition, (job) => job.recruitmentPlan)
+  @OneToMany(() => JobPosition, (job) => job.recruitmentPlan, { cascade: true })
   jobPositions: JobPosition[];
 }

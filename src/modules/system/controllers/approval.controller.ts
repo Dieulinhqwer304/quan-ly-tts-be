@@ -1,9 +1,33 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
-import { ILike } from 'typeorm';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Body,
+  Patch,
+  Param,
+  UseGuards,
+  Query,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { FindOptionsWhere, ILike } from 'typeorm';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ApprovalService } from '../services/approval.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import { Approval } from '../entities/approval.entity';
+import { ApprovalUpdatePayload } from '../services/approval.service';
+
+type ApprovalListQuery = {
+  status?: string;
+  type?: string;
+  q?: string;
+};
+
+type ApprovalActionRequest = {
+  status?: string;
+  notes?: string;
+  note?: string;
+};
 
 @ApiTags('System - Approvals')
 @ApiBearerAuth()
@@ -12,15 +36,27 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 export class ApprovalController {
   constructor(private readonly service: ApprovalService) {}
 
+  private normalizeStatusValue(value?: string): Approval['status'] | undefined {
+    if (!value) return undefined;
+    const lower = value.toLowerCase();
+    if (lower === 'pending') return 'Pending';
+    if (lower === 'approved') return 'Approved';
+    if (lower === 'rejected') return 'Rejected';
+    if (lower === 'adjusting') return 'Adjusting';
+    return undefined;
+  }
+
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách yêu cầu phê duyệt (Dành cho Giám đốc)' })
-  async findAll(@Query() query: any) {
+  async findAll(@Query() query: ApprovalListQuery) {
     const { status, type, q } = query;
-    const where: any = [];
+    const where: FindOptionsWhere<Approval>[] = [];
 
-    const baseCondition: any = {};
-    if (status) baseCondition.status = status;
-    if (type && type !== 'all') baseCondition.type = type;
+    const normalizedStatus = this.normalizeStatusValue(status);
+
+    const baseCondition: FindOptionsWhere<Approval> = {};
+    if (normalizedStatus) baseCondition.status = normalizedStatus;
+    if (type && type !== 'all') baseCondition.type = type as Approval['type'];
 
     if (q) {
       where.push({ ...baseCondition, name: ILike(`%${q}%`) });
@@ -37,7 +73,7 @@ export class ApprovalController {
     return {
       hits: data.map((item) => ({
         ...item,
-        status: item.status.charAt(0).toUpperCase() + item.status.slice(1),
+        status: this.normalizeStatusValue(item.status) || item.status,
       })),
       pagination: {
         totalRows: data.length,
@@ -54,7 +90,31 @@ export class ApprovalController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật trạng thái phê duyệt (Approve/Reject)' })
-  update(@Param('id') id: string, @Body() dto: any, @CurrentUser() user: any) {
-    return this.service.update(id, { ...dto, approverId: user.id });
+  update(
+    @Param('id') id: string,
+    @Body() dto: ApprovalActionRequest,
+    @CurrentUser() user: { id?: string; sub?: string },
+  ) {
+    const normalizedStatus = this.normalizeStatusValue(dto.status);
+    if (!normalizedStatus) {
+      throw new BadRequestException('Invalid approval status');
+    }
+
+    if (normalizedStatus === 'Pending') {
+      throw new BadRequestException('Pending is not a valid action status');
+    }
+
+    const approverId = user?.id || user?.sub;
+    if (!approverId) {
+      throw new UnauthorizedException('Invalid current user');
+    }
+
+    const payload: ApprovalUpdatePayload = {
+      status: normalizedStatus,
+      notes: dto.notes || dto.note,
+      approverId,
+    };
+
+    return this.service.update(id, payload);
   }
 }
