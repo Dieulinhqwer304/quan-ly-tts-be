@@ -1,12 +1,13 @@
-import { Injectable, NotFoundException, ConflictException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Inject, forwardRef, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Candidate } from '../entities/candidate.entity';
+import { JobPosition } from '../entities/job-position.entity';
 import { UsersService } from '../../auth/users.service';
 import { InternService } from '../../training/services/intern.service';
 import { MailerService } from '../../../providers/mailer/mailer.service';
-import { CandidateStatus, InternStatus } from '../../../common/constants/status.enum';
+import { CandidateStatus, InternStatus, RecruitmentPlanStatus } from '../../../common/constants/status.enum';
 import { RoleName } from '../../../common/constants/roles.enum';
 
 @Injectable()
@@ -14,6 +15,8 @@ export class CandidateService extends BaseService<Candidate> {
   constructor(
     @InjectRepository(Candidate)
     private readonly candidateRepository: Repository<Candidate>,
+    @InjectRepository(JobPosition)
+    private readonly jobPositionRepository: Repository<JobPosition>,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => InternService))
@@ -22,6 +25,34 @@ export class CandidateService extends BaseService<Candidate> {
     private readonly dataSource: DataSource,
   ) {
     super(candidateRepository);
+  }
+
+  async create(data: Partial<Candidate>): Promise<Candidate> {
+    const jobId = data.jobId;
+    if (!jobId) {
+      throw new BadRequestException('Job ID is required');
+    }
+
+    const job = await this.jobPositionRepository.findOne({
+      where: { id: jobId },
+      relations: ['recruitmentPlan'],
+    });
+
+    if (!job) {
+      throw new NotFoundException('Job not found');
+    }
+
+    if (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE) {
+      throw new BadRequestException('This job is no longer accepting applications');
+    }
+
+    const candidate = await super.create({
+      ...data,
+      appliedDate: new Date(),
+      status: CandidateStatus.PENDING_REVIEW,
+    } as any);
+
+    return candidate;
   }
 
   private generateRandomPassword(length = 8): string {

@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JobPositionService } from '../services/job-position.service';
 import { CreateJobPositionDto, UpdateJobPositionDto } from '../dto/job-position.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
+import { RecruitmentPlanStatus } from '../../../common/constants/status.enum';
 
 @ApiTags('Recruitment - Job Positions')
 @Controller('job-positions')
@@ -20,14 +21,20 @@ export class JobPositionController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tin tuyển dụng (Công khai)' })
   async findAll(@Query() query: any) {
-    const { status, q, department } = query;
+    const { status, q, department, public: publicMode } = query;
     const where: any = [];
 
     // Convert status from frontend "Open" to backend "open"
     const dbStatus = status ? status.toLowerCase() : undefined;
+    const isPublicMode = String(publicMode || '').toLowerCase() === 'true' || String(publicMode || '') === '1';
 
     const baseCondition: any = {};
-    if (dbStatus) baseCondition.status = dbStatus;
+    if (isPublicMode) {
+      baseCondition.status = 'open';
+      baseCondition.recruitmentPlan = { status: RecruitmentPlanStatus.PLAN_ACTIVE };
+    } else if (dbStatus) {
+      baseCondition.status = dbStatus;
+    }
     if (department) baseCondition.department = department;
 
     if (q) {
@@ -72,8 +79,17 @@ export class JobPositionController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết tin tuyển dụng' })
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string, @Query('public') publicMode?: string) {
     const job = await this.service.findOne(id, { relations: ['recruitmentPlan'] });
+    const isPublicMode = String(publicMode || '').toLowerCase() === 'true' || String(publicMode || '') === '1';
+
+    if (
+      isPublicMode &&
+      (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE)
+    ) {
+      throw new NotFoundException('Job not found');
+    }
+
     return {
       ...job,
       campaign: job.recruitmentPlan?.name || 'N/A',
