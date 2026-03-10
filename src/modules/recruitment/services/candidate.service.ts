@@ -27,6 +27,42 @@ export class CandidateService extends BaseService<Candidate> {
     super(candidateRepository);
   }
 
+  async findWithFilters(params: {
+    q?: string;
+    statuses?: string[];
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ data: Candidate[]; totalRows: number; page: number; pageSize: number }> {
+    const page = Number.isFinite(params.page) && (params.page as number) > 0 ? (params.page as number) : 1;
+    const pageSize =
+      Number.isFinite(params.pageSize) && (params.pageSize as number) > 0
+        ? Math.min(params.pageSize as number, 100)
+        : 10;
+
+    const queryBuilder = this.candidateRepository
+      .createQueryBuilder('candidate')
+      .leftJoinAndSelect('candidate.job', 'job')
+      .leftJoinAndSelect('candidate.user', 'user')
+      .orderBy('candidate.createdAt', 'DESC');
+
+    if (params.statuses && params.statuses.length > 0) {
+      queryBuilder.andWhere('candidate.status IN (:...statuses)', { statuses: params.statuses });
+    }
+
+    const keyword = params.q?.trim();
+    if (keyword) {
+      queryBuilder.andWhere(
+        '(candidate.fullName ILIKE :keyword OR candidate.email ILIKE :keyword OR candidate.phone ILIKE :keyword OR job.title ILIKE :keyword)',
+        { keyword: `%${keyword}%` },
+      );
+    }
+
+    queryBuilder.skip((page - 1) * pageSize).take(pageSize);
+
+    const [data, totalRows] = await queryBuilder.getManyAndCount();
+    return { data, totalRows, page, pageSize };
+  }
+
   async create(data: Partial<Candidate>): Promise<Candidate> {
     const jobId = data.jobId;
     if (!jobId) {

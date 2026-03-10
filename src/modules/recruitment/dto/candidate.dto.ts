@@ -62,4 +62,9 @@ export class UpdateCandidateDto extends CreateCandidateDto {
   @IsNumber()
   @IsOptional()
   matchScore?: number;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  rejectionReason?: string;
 }

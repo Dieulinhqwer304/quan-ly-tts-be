@@ -1,4 +1,3 @@
-import { In } from 'typeorm';
 import {
   Controller,
   Get,
@@ -72,21 +71,22 @@ export class CandidateController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
   async findAll(@Query() query: any) {
-    const where: any = {};
+    const status = typeof query.status === 'string' ? query.status.toLowerCase() : 'all';
+    const statuses =
+      status === 'all' ? [] : status === 'cv_dat' ? ['shortlisted', 'cv_screened'] : [status];
+    const q = typeof query.q === 'string' ? query.q : undefined;
+    const page = Number.parseInt(String(query.page || '1'), 10);
+    const pageSize = Number.parseInt(String(query.pageSize || '10'), 10);
 
-    if (query.status && query.status !== 'all') {
-      if (query.status === 'cv_dat') {
-        // Tab "CV đạt" gộp shortlisted + cv_screened
-        where.status = In(['shortlisted', 'cv_screened']);
-      } else {
-        where.status = query.status.toLowerCase();
-      }
-    }
-
-    const data = await this.service.findAll({
-      where,
-      relations: ['job', 'user'],
+    const { data, totalRows, page: currentPage, pageSize: currentPageSize } = await this.service.findWithFilters({
+      q,
+      statuses,
+      page,
+      pageSize,
     });
+
+    const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
+
     return {
       hits: data.map((can) => ({
         ...can,
@@ -100,8 +100,10 @@ export class CandidateController {
         status: can.status,
       })),
       pagination: {
-        totalRows: data.length,
-        totalPages: 1,
+        page: currentPage,
+        pageSize: currentPageSize,
+        totalRows,
+        totalPages,
       },
     };
   }
@@ -118,8 +120,14 @@ export class CandidateController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Lấy chi tiết hồ sơ ứng viên' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['job', 'user', 'interviews'] });
+  async findOne(@Param('id') id: string) {
+    const candidate = await this.service.findOne(id, { relations: ['job', 'user', 'interviews'] });
+
+    if (candidate.resumeUrl && !candidate.resumeUrl.startsWith('http')) {
+      candidate.resumeUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
+    }
+
+    return candidate;
   }
 
   @Patch(':id')
