@@ -24,7 +24,7 @@ import { Evaluation } from '../../evaluation/entities/evaluation.entity';
 export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
-  constructor(private dataSource: DataSource) { }
+  constructor(private dataSource: DataSource) {}
 
   async seed() {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -129,7 +129,7 @@ export class SeedService {
       }
 
       // 8. Seed Interns
-      let internUser = await queryRunner.manager.findOne(User, { where: { email: 'intern@system.com' } });
+      const internUser = await queryRunner.manager.findOne(User, { where: { email: 'intern@system.com' } });
       let intern = await queryRunner.manager.findOne(Intern, { where: { code: 'ITS-001' } });
       if (!intern && internUser && candidate) {
         intern = queryRunner.manager.create(Intern, {
@@ -246,7 +246,7 @@ export class SeedService {
 
       for (const a of approvals) {
         const Approval = (await import('../entities/approval.entity')).Approval;
-        let approval = await queryRunner.manager.findOne(Approval, { where: { name: a.name, type: a.type as any } });
+        let approval = await queryRunner.manager.findOne(Approval, { where: { name: a.name, type: a.type } });
         if (!approval) {
           approval = queryRunner.manager.create(Approval, a);
           await queryRunner.manager.save(approval);

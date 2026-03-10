@@ -10,7 +10,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 @Controller('interns')
 export class InternController {
-  constructor(private readonly service: InternService) { }
+  constructor(private readonly service: InternService) {}
 
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin cá nhân của TTS đang đăng nhập' })

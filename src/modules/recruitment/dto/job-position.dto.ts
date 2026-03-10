@@ -17,7 +17,6 @@ export class CreateJobPositionDto {
   @IsNotEmpty()
   department: string;
 
-
   @ApiProperty()
   @IsNumber()
   @IsNotEmpty()

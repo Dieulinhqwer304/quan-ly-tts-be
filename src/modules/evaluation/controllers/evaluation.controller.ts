@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('evaluations')
 export class EvaluationController {
-  constructor(private readonly service: EvaluationService) { }
+  constructor(private readonly service: EvaluationService) {}
 
   @Post()
   @ApiOperation({ summary: 'Tạo phiếu đánh giá mới cho thực tập sinh' })

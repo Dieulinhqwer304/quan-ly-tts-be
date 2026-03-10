@@ -27,6 +27,9 @@ type ApprovalActionRequest = {
   status?: string;
   notes?: string;
   note?: string;
+  action?: string;
+  reason?: string;
+  comment?: string;
 };
 
 @ApiTags('System - Approvals')
@@ -38,11 +41,23 @@ export class ApprovalController {
 
   private normalizeStatusValue(value?: string): Approval['status'] | undefined {
     if (!value) return undefined;
-    const lower = value.toLowerCase();
-    if (lower === 'pending') return 'Pending';
-    if (lower === 'approved') return 'Approved';
-    if (lower === 'rejected') return 'Rejected';
-    if (lower === 'adjusting') return 'Adjusting';
+    const normalized = value
+      .toLowerCase()
+      .trim()
+      .replace(/[\s-]+/g, '_');
+
+    if (normalized === 'pending') return 'Pending';
+    if (normalized === 'approved' || normalized === 'approve') return 'Approved';
+    if (normalized === 'rejected' || normalized === 'reject') return 'Rejected';
+    if (
+      normalized === 'adjusting' ||
+      normalized === 'adjust' ||
+      normalized === 'request_changes' ||
+      normalized === 'requested_changes' ||
+      normalized === 'changes_requested'
+    ) {
+      return 'Adjusting';
+    }
     return undefined;
   }
 
@@ -95,7 +110,7 @@ export class ApprovalController {
     @Body() dto: ApprovalActionRequest,
     @CurrentUser() user: { id?: string; sub?: string },
   ) {
-    const normalizedStatus = this.normalizeStatusValue(dto.status);
+    const normalizedStatus = this.normalizeStatusValue(dto.status || dto.action);
     if (!normalizedStatus) {
       throw new BadRequestException('Invalid approval status');
     }
@@ -111,7 +126,7 @@ export class ApprovalController {
 
     const payload: ApprovalUpdatePayload = {
       status: normalizedStatus,
-      notes: dto.notes || dto.note,
+      notes: dto.notes || dto.note || dto.reason || dto.comment,
       approverId,
     };
 
