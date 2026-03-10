@@ -48,12 +48,13 @@ export class CandidateController {
         location: { type: 'string' },
         education: { type: 'string' },
         experience: { type: 'string' },
+        coverLetter: { type: 'string' },
       },
     },
   })
   @ApiOperation({ summary: 'Ứng tuyển vào vị trí kèm upload CV (Public)' })
-  async applyWithCv(@UploadedFile() file: Express.Multer.File, @Body() dto: any) {
-    let resumeUrl: string | null = null;
+  async applyWithCv(@UploadedFile() file: Express.Multer.File, @Body() dto: CreateCandidateDto) {
+    let resumeUrl: string | undefined;
     if (file) {
       const fileName = `cvs/${Date.now()}-${file.originalname}`;
       await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);

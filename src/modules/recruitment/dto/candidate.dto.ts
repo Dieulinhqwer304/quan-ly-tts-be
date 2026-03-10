@@ -37,6 +37,16 @@ export class CreateCandidateDto {
   education?: string;
 
   @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  experience?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  coverLetter?: string;
+
+  @ApiProperty({ required: false })
   @IsArray()
   @IsOptional()
   skills?: string[];
