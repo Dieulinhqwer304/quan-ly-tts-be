@@ -1,5 +1,6 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsUUID } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsUUID, IsArray, ValidateNested } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export class CreateModuleDto {
   @ApiProperty()
@@ -31,9 +32,57 @@ export class CreateModuleDto {
   isRequired?: boolean;
 }
 
-export class UpdateModuleDto extends CreateModuleDto {
+export class UpdateModuleDto {
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  learningPathId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  orderIndex?: number;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  passingScore?: number;
+
+  @ApiProperty({ required: false })
+  @IsBoolean()
+  @IsOptional()
+  isRequired?: boolean;
+
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
   status?: string;
+}
+
+export class ReorderModuleItemDto {
+  @ApiProperty()
+  @IsUUID()
+  id: string;
+
+  @ApiProperty()
+  @IsNumber()
+  orderIndex: number;
+}
+
+export class ReorderModulesDto {
+  @ApiProperty({ type: [ReorderModuleItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ReorderModuleItemDto)
+  modules: ReorderModuleItemDto[];
 }

@@ -41,7 +41,9 @@ export class InternController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách thực tập sinh' })
   async findAll() {
-    const data = await this.service.findAll({ relations: ['user', 'mentor', 'candidate', 'evaluations'] });
+    const data = await this.service.findAll({
+      relations: ['user', 'mentor', 'candidate', 'evaluations', 'progress', 'progress.learningPath'],
+    });
     return {
       hits: data.map((intern) => ({
         ...intern,
@@ -50,6 +52,8 @@ export class InternController {
         email: intern.user?.email,
         mentorName: intern.mentor?.fullName || 'N/A',
         status: intern.status.charAt(0).toUpperCase() + intern.status.slice(1), // active -> Active
+        learningPathId: intern.progress?.[0]?.learningPathId,
+        learningPath: intern.progress?.[0]?.learningPath,
       })),
       pagination: {
         totalRows: data.length,
@@ -62,12 +66,14 @@ export class InternController {
   @ApiOperation({ summary: 'Lấy chi tiết thực tập sinh' })
   async findOne(@Param('id') id: string) {
     try {
-      return await this.service.findOne(id, { relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'] });
+      return await this.service.findOne(id, {
+        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
+      });
     } catch (e) {
       // Nếu không tìm thấy bằng ID, thử tìm bằng code
       const intern = await this.service.findAll({
         where: { code: id },
-        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'],
+        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
       });
       if (intern.length > 0) return intern[0];
       throw e;

@@ -16,7 +16,13 @@ export class LearningPathService extends BaseService<LearningPath> {
   async findByTrack(track: string): Promise<LearningPath | null> {
     return this.learningPathRepository.findOne({
       where: { track } as any,
-      relations: ['modules', 'modules.contents'],
+      relations: ['modules', 'modules.contents', 'modules.quizzes'],
+      order: {
+        modules: {
+          orderIndex: 'ASC',
+          createdAt: 'ASC',
+        },
+      },
     });
   }
 }

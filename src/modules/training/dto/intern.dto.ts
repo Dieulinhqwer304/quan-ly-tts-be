@@ -12,10 +12,15 @@ export class CreateInternDto {
   @IsOptional()
   candidateId?: string;
 
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsString()
-  @IsNotEmpty()
-  track: string;
+  @IsOptional()
+  track?: string;
+
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  learningPathId?: string;
 
   @ApiProperty()
   @IsUUID()
@@ -35,7 +40,47 @@ export class CreateInternDto {
   endDate: string;
 }
 
-export class UpdateInternDto extends CreateInternDto {
+export class UpdateInternDto {
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  userId?: string;
+
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  candidateId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  track?: string;
+
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  learningPathId?: string;
+
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  mentorId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  department?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  startDate?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  endDate?: string;
+
   @ApiProperty({ enum: InternStage, required: false })
   @IsEnum(InternStage)
   @IsOptional()

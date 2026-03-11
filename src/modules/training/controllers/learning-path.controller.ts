@@ -26,7 +26,7 @@ export class LearningPathController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách lộ trình học (Công khai)' })
   async findAll() {
-    const data = await this.service.findAll({ relations: ['modules'] });
+    const data = await this.service.findAll({ relations: ['modules', 'modules.contents', 'modules.quizzes'] });
     return {
       hits: data,
       pagination: {
@@ -39,7 +39,7 @@ export class LearningPathController {
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết lộ trình học' })
   findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['modules', 'modules.contents'] });
+    return this.service.findOne(id, { relations: ['modules', 'modules.contents', 'modules.quizzes'] });
   }
 
   @Patch(':id')

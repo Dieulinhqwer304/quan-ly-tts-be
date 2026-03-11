@@ -97,4 +97,13 @@ export class ModuleContentService extends BaseService<ModuleContent> {
   ) {
     super(contentRepository);
   }
+
+  async getNextOrderIndex(moduleId: string): Promise<number> {
+    const latest = await this.contentRepository.findOne({
+      where: { moduleId },
+      order: { orderIndex: 'DESC', createdAt: 'DESC' },
+    });
+
+    return (latest?.orderIndex || 0) + 1;
+  }
 }

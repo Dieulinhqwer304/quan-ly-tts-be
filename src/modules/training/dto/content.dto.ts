@@ -77,7 +77,7 @@ export class CreateModuleContentDto {
   @ApiProperty({ example: 'video' })
   @IsString()
   @IsNotEmpty()
-  contentType: string;
+  type: string;
 
   @ApiProperty()
   @IsString()
@@ -88,6 +88,33 @@ export class CreateModuleContentDto {
   @IsString()
   @IsNotEmpty()
   contentUrl: string;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  durationMinutes?: number;
+}
+
+export class UpdateModuleContentDto {
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  moduleId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  type?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  contentUrl?: string;
 
   @ApiProperty({ required: false })
   @IsNumber()

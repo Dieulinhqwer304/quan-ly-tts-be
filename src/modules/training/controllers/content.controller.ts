@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, Patch, Delete } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ModuleContentService } from '../services/content.service';
-import { CreateModuleContentDto } from '../dto/content.dto';
+import { CreateModuleContentDto, UpdateModuleContentDto } from '../dto/content.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 
 @ApiTags('Training - Content')
@@ -13,13 +13,41 @@ export class TrainingContentController {
 
   @Post('contents')
   @ApiOperation({ summary: 'Thêm tài liệu học tập mới (Video/PDF...)' })
-  createContent(@Body() dto: CreateModuleContentDto) {
-    return this.contentService.create(dto);
+  async createContent(@Body() dto: CreateModuleContentDto) {
+    const orderIndex = await this.contentService.getNextOrderIndex(dto.moduleId);
+    return this.contentService.create({
+      ...dto,
+      metadata: dto.durationMinutes ? { durationMinutes: dto.durationMinutes } : undefined,
+      orderIndex,
+    } as any);
   }
 
   @Get('contents/:moduleId')
   @ApiOperation({ summary: 'Lấy danh sách tài liệu theo module' })
   findContentByModule(@Param('moduleId') moduleId: string) {
     return this.contentService.findAll({ where: { module: { id: moduleId } } as any });
+  }
+
+  @Patch('contents/:id')
+  @ApiOperation({ summary: 'Cập nhật tài liệu học tập' })
+  updateContent(@Param('id') id: string, @Body() dto: UpdateModuleContentDto) {
+    const patch: Record<string, unknown> = {
+      moduleId: dto.moduleId,
+      type: dto.type,
+      title: dto.title,
+      contentUrl: dto.contentUrl,
+    };
+
+    if (typeof dto.durationMinutes === 'number') {
+      patch.metadata = { durationMinutes: dto.durationMinutes };
+    }
+
+    return this.contentService.update(id, patch as any);
+  }
+
+  @Delete('contents/:id')
+  @ApiOperation({ summary: 'Xóa tài liệu học tập' })
+  removeContent(@Param('id') id: string) {
+    return this.contentService.remove(id);
   }
 }
