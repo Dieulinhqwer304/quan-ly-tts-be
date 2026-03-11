@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@n
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { CreateUserDto } from './dto/create-user.dto';
 
 @ApiTags('System - Users')
 @ApiBearerAuth()
@@ -9,6 +10,15 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 @Controller('users')
 export class UsersController {
   constructor(private readonly service: UsersService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Tạo mới người dùng' })
+  create(@Body() dto: CreateUserDto & { name?: string }) {
+    return this.service.create({
+      ...dto,
+      fullName: dto.fullName || dto.name,
+    });
+  }
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách tất cả người dùng' })

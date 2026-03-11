@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../common/services/base.service';
@@ -19,6 +19,14 @@ export class UsersService extends BaseService<User> {
   async create(data: any): Promise<User> {
     const { email, password, fullName, phone, avatarUrl, role } = data;
 
+    if (!fullName) {
+      throw new BadRequestException('Họ và tên là bắt buộc');
+    }
+
+    if (!password || String(password).trim().length < 6) {
+      throw new BadRequestException('Mật khẩu phải có ít nhất 6 ký tự');
+    }
+
     // Kiểm tra email tồn tại
     const existingUser = await this.userRepository.findOne({ where: { email } });
     if (existingUser) {
@@ -27,7 +35,7 @@ export class UsersService extends BaseService<User> {
 
     // Hash mật khẩu
     const salt = await bcrypt.genSalt();
-    const passwordHash = await bcrypt.hash(password || '123456', salt);
+    const passwordHash = await bcrypt.hash(password, salt);
 
     const user = this.userRepository.create({
       fullName,
