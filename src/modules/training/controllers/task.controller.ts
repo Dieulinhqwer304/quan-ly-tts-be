@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { TaskService } from '../services/task.service';
 import { CreateTaskDto, UpdateTaskDto, CreateTaskCommentDto } from '../dto/task.dto';
@@ -21,8 +21,23 @@ export class TaskController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách nhiệm vụ' })
-  async findAll() {
-    const data = await this.service.findAll({ relations: ['intern', 'intern.user', 'mentor'] });
+  async findAll(@Query() query: any) {
+    const status = typeof query.status === 'string' ? (query.status.toLowerCase() as TaskStatus) : undefined;
+    const internId = typeof query.internId === 'string' ? query.internId : undefined;
+    const q = typeof query.q === 'string' ? query.q : undefined;
+    const page = Number.parseInt(String(query.page || '1'), 10);
+    const pageSize = Number.parseInt(String(query.pageSize || '10'), 10);
+
+    const { data, totalRows, page: currentPage, pageSize: currentPageSize } = await this.service.findWithFilters({
+      q,
+      status,
+      internId,
+      page,
+      pageSize,
+    });
+
+    const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
+
     return {
       hits: data.map((task) => {
         const { intern, ...rest } = task;
@@ -35,8 +50,10 @@ export class TaskController {
         };
       }),
       pagination: {
-        totalRows: data.length,
-        totalPages: 1,
+        page: currentPage,
+        pageSize: currentPageSize,
+        totalRows,
+        totalPages,
       },
     };
   }

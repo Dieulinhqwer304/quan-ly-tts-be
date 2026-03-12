@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Task } from '../entities/task.entity';
 import { TaskComment } from '../entities/task-comment.entity';
+import { CreateTaskDto } from '../dto/task.dto';
 
 import { TaskStatus } from '../../../common/constants/status.enum';
 
@@ -16,6 +17,56 @@ export class TaskService extends BaseService<Task> {
     private readonly commentRepository: Repository<TaskComment>,
   ) {
     super(taskRepository);
+  }
+
+  async findWithFilters(params: {
+    q?: string;
+    status?: TaskStatus;
+    internId?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ data: Task[]; totalRows: number; page: number; pageSize: number }> {
+    const page = Number.isFinite(params.page) && (params.page as number) > 0 ? (params.page as number) : 1;
+    const pageSize =
+      Number.isFinite(params.pageSize) && (params.pageSize as number) > 0 ? Math.min(params.pageSize as number, 100) : 10;
+
+    const queryBuilder = this.taskRepository
+      .createQueryBuilder('task')
+      .leftJoinAndSelect('task.intern', 'intern')
+      .leftJoinAndSelect('intern.user', 'internUser')
+      .leftJoinAndSelect('task.mentor', 'mentor')
+      .orderBy('task.createdAt', 'DESC');
+
+    if (params.status) {
+      queryBuilder.andWhere('task.status = :status', { status: params.status });
+    }
+
+    if (params.internId) {
+      queryBuilder.andWhere('task.internId = :internId', { internId: params.internId });
+    }
+
+    const keyword = params.q?.trim();
+    if (keyword) {
+      queryBuilder.andWhere('(task.title ILIKE :keyword OR task.description ILIKE :keyword)', {
+        keyword: `%${keyword}%`,
+      });
+    }
+
+    queryBuilder.skip((page - 1) * pageSize).take(pageSize);
+    const [data, totalRows] = await queryBuilder.getManyAndCount();
+
+    return { data, totalRows, page, pageSize };
+  }
+
+  async create(data: CreateTaskDto): Promise<Task> {
+    const count = await this.taskRepository.count();
+    const code = `TSK-${(count + 1).toString().padStart(3, '0')}`;
+    const payload: Partial<Task> = {
+      ...data,
+      code,
+      dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
+    };
+    return super.create(payload);
   }
 
   async updateStatus(id: string, status: TaskStatus): Promise<Task> {

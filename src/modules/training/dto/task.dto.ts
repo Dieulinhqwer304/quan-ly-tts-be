@@ -31,7 +31,37 @@ export class CreateTaskDto {
   priority?: string;
 }
 
-export class UpdateTaskDto extends CreateTaskDto {
+export class UpdateTaskDto {
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  internId?: string;
+
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  mentorId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  dueDate?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  priority?: string;
+
   @ApiProperty({ enum: TaskStatus, required: false })
   @IsEnum(TaskStatus)
   @IsOptional()
@@ -39,9 +69,10 @@ export class UpdateTaskDto extends CreateTaskDto {
 }
 
 export class CreateTaskCommentDto {
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsUUID()
-  taskId: string;
+  @IsOptional()
+  taskId?: string;
 
   @ApiProperty()
   @IsString()

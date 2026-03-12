@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, OneToMany, BeforeInsert } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { TaskStatus } from '../../../common/constants/status.enum';
@@ -9,6 +9,13 @@ import { TaskComment } from './task-comment.entity';
 export class Task extends BaseEntity {
   @Column({ unique: true })
   code: string; // TSK-201
+
+  @BeforeInsert()
+  ensureCode() {
+    if (!this.code) {
+      this.code = `TSK-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    }
+  }
 
   @Column()
   title: string;
