@@ -34,17 +34,24 @@ export class DashboardController {
   @Get()
   @ApiOperation({ summary: 'Lấy các thông số thống kê Dashboard' })
   async getStats() {
-    const [totalUsers, activeInterns, openPositions, pendingApplications, upcomingInterviews] = await Promise.all([
+    const [totalUsers, activeInterns, openPositions, totalApplications, pendingApplications, upcomingInterviews, convertedInterns] =
+      await Promise.all([
       this.userRepository.count(),
       this.internRepository.count({ where: { status: InternStatus.ACTIVE } }),
       this.jobRepository.count({ where: { status: JobPositionStatus.JOB_OPEN as any } }),
+      this.candidateRepository.count(),
       this.candidateRepository.count({
         where: { status: CandidateStatus.PENDING_REVIEW },
       }),
       this.interviewRepository.count({
         where: { interviewDate: MoreThan(new Date()) },
       }),
+      this.candidateRepository.count({
+        where: { status: CandidateStatus.CONVERTED_TO_INTERN },
+      }),
     ]);
+
+    const conversionRate = totalApplications > 0 ? Math.round((convertedInterns / totalApplications) * 100) : 0;
 
     return {
       totalUsers,
@@ -52,10 +59,12 @@ export class DashboardController {
       todayVisits: Math.floor(Math.random() * 100), // Mock
       activeInterns,
       openPositions,
+      totalApplications,
       pendingApplications,
       upcomingInterviews,
-      pendingReviews: 0,
-      conversionRate: 0,
+      pendingReviews: pendingApplications,
+      convertedInterns,
+      conversionRate,
     };
   }
 }
