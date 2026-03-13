@@ -5,10 +5,17 @@ import { BaseService } from '../../common/services/base.service';
 import { User } from './entities/user.entity';
 import { Role } from './entities/role.entity';
 import * as bcrypt from 'bcrypt';
-import { RoleName } from '../../common/constants/roles.enum';
+import { RoleName, UserStatus } from '../../common/constants/roles.enum';
 
 @Injectable()
 export class UsersService extends BaseService<User> {
+  private static readonly FIXED_SUPER_ADMIN = {
+    fullName: 'Super Admin',
+    email: 'superadmin@system.com',
+    password: '123456',
+    role: RoleName.SUPER_ADMIN,
+  };
+
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
@@ -68,5 +75,43 @@ export class UsersService extends BaseService<User> {
 
   async updateLastLogin(id: string) {
     await this.userRepository.update(id, { lastLoginAt: new Date() });
+  }
+
+  async ensureFixedSuperAdminAccount() {
+    const fixed = UsersService.FIXED_SUPER_ADMIN;
+    const existing = await this.userRepository.findOne({
+      where: { email: fixed.email },
+      select: ['id', 'email', 'fullName', 'passwordHash', 'status', 'role'],
+    });
+
+    const passwordMatches =
+      !!existing?.passwordHash && (await bcrypt.compare(fixed.password, existing.passwordHash));
+
+    if (!existing) {
+      await this.create({
+        fullName: fixed.fullName,
+        email: fixed.email,
+        password: fixed.password,
+        role: fixed.role,
+      });
+      return;
+    }
+
+    if (
+      existing.fullName !== fixed.fullName ||
+      existing.role !== fixed.role ||
+      existing.status !== UserStatus.ACTIVE ||
+      !passwordMatches
+    ) {
+      const salt = await bcrypt.genSalt();
+      const passwordHash = await bcrypt.hash(fixed.password, salt);
+
+      await this.userRepository.update(existing.id, {
+        fullName: fixed.fullName,
+        role: fixed.role,
+        status: UserStatus.ACTIVE,
+        passwordHash,
+      });
+    }
   }
 }

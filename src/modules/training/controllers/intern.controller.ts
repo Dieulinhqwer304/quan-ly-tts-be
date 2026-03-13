@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
 import { CreateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import { RoleName } from '../../../common/constants/roles.enum';
 
 @ApiTags('Training - Interns')
 @ApiBearerAuth()
@@ -40,8 +41,17 @@ export class InternController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách thực tập sinh' })
-  async findAll() {
+  async findAll(@CurrentUser() user: { id: string; role?: string }) {
+    const currentRole = String(user?.role || '').toLowerCase();
+    const canViewAll = currentRole === RoleName.ADMIN || currentRole === RoleName.SUPER_ADMIN;
+    const isMentor = currentRole === RoleName.MENTOR;
+
+    if (!canViewAll && !isMentor) {
+      throw new ForbiddenException('Bạn không có quyền xem danh sách thực tập sinh');
+    }
+
     const data = await this.service.findAll({
+      where: isMentor ? { mentorId: user.id } : undefined,
       relations: ['user', 'mentor', 'candidate', 'evaluations', 'progress', 'progress.learningPath'],
     });
     return {

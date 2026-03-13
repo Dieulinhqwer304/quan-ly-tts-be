@@ -22,6 +22,8 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
+    await this.usersService.ensureFixedSuperAdminAccount();
+
     const user = await this.validateUser(loginDto.email, loginDto.password);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
