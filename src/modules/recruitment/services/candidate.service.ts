@@ -138,6 +138,10 @@ export class CandidateService extends BaseService<Candidate> {
     return await this.update(id, { status } as any);
   }
 
+  async updateResumeUrl(id: string, resumeUrl: string): Promise<Candidate> {
+    return await this.update(id, { resumeUrl });
+  }
+
   async getSummary(): Promise<Record<string, number>> {
     const rows = await this.candidateRepository
       .createQueryBuilder('c')
