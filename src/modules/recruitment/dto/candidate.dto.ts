@@ -68,3 +68,13 @@ export class UpdateCandidateDto extends CreateCandidateDto {
   @IsOptional()
   rejectionReason?: string;
 }
+
+export class ConvertCandidateToInternDto {
+  @ApiProperty()
+  @IsUUID()
+  mentorId: string;
+
+  @ApiProperty()
+  @IsUUID()
+  learningPathId: string;
+}

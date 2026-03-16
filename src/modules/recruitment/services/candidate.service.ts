@@ -162,7 +162,15 @@ export class CandidateService extends BaseService<Candidate> {
     return summary;
   }
 
-  async convertToIntern(candidateId: string, mentorId: string, track?: string): Promise<any> {
+  async convertToIntern(candidateId: string, mentorId: string, learningPathId: string): Promise<any> {
+    if (!mentorId?.trim()) {
+      throw new BadRequestException('Mentor là bắt buộc');
+    }
+
+    if (!learningPathId?.trim()) {
+      throw new BadRequestException('Lộ trình đào tạo là bắt buộc');
+    }
+
     const candidate = await this.candidateRepository.findOne({
       where: { id: candidateId },
       relations: ['job'],
@@ -194,7 +202,7 @@ export class CandidateService extends BaseService<Candidate> {
     const intern = await this.internService.create({
       userId: newUser.id,
       candidateId: candidate.id,
-      track: track || candidate.job?.title || 'General',
+      learningPathId,
       mentorId: mentorId,
       department: candidate.job?.department || 'R&D',
       startDate: new Date(),

@@ -18,7 +18,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CandidateService } from '../services/candidate.service';
-import { CreateCandidateDto, UpdateCandidateDto } from '../dto/candidate.dto';
+import { ConvertCandidateToInternDto, CreateCandidateDto, UpdateCandidateDto } from '../dto/candidate.dto';
 import { StorageService } from '../../../common/storage/storage.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { Candidate } from '../entities/candidate.entity';
@@ -282,8 +282,8 @@ export class CandidateController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Chuyển đổi ứng viên thành thực tập sinh chính thức' })
-  convertToIntern(@Param('id') id: string, @Body() dto: { mentorId: string; track?: string }) {
-    return this.service.convertToIntern(id, dto.mentorId, dto.track);
+  convertToIntern(@Param('id') id: string, @Body() dto: ConvertCandidateToInternDto) {
+    return this.service.convertToIntern(id, dto.mentorId, dto.learningPathId);
   }
 
   @Delete(':id')
