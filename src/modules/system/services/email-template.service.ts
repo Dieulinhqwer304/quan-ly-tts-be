@@ -12,4 +12,8 @@ export class EmailTemplateService extends BaseService<EmailTemplate> {
   ) {
     super(templateRepository);
   }
+
+  async findByCode(code: string): Promise<EmailTemplate | null> {
+    return await this.templateRepository.findOne({ where: { code } });
+  }
 }

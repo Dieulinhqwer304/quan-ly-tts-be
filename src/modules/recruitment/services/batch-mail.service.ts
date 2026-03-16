@@ -2,6 +2,31 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MailerService } from '../../../providers/mailer/mailer.service';
 import { EmailTemplateService } from '../../system/services/email-template.service';
 
+interface TemplateMailRecipient {
+  email: string;
+  fullName: string;
+  [key: string]: string | undefined;
+}
+
+interface DirectMailRecipient {
+  email: string;
+  fullName: string;
+  htmlBody: string;
+}
+
+export interface MailDeliveryDetail {
+  email: string;
+  status: 'sent' | 'failed';
+  error?: string;
+}
+
+export interface BatchMailResult {
+  total: number;
+  success: number;
+  failed: number;
+  details: MailDeliveryDetail[];
+}
+
 @Injectable()
 export class BatchMailService {
   private readonly logger = new Logger(BatchMailService.name);
@@ -14,8 +39,8 @@ export class BatchMailService {
   /**
    * Gửi email hàng loạt cho danh sách ứng viên dựa trên template code
    */
-  async sendBatchEmail(templateCode: string, recipients: { email: string; fullName: string; [key: string]: string }[]) {
-    const template = await this.templateService.findOne({ where: { code: templateCode } } as any);
+  async sendBatchEmail(templateCode: string, recipients: TemplateMailRecipient[]): Promise<BatchMailResult> {
+    const template = await this.templateService.findByCode(templateCode);
 
     if (!template) {
       throw new NotFoundException(`Không tìm thấy mẫu Email có mã: ${templateCode} đâu bạn ơi!`);
@@ -23,9 +48,11 @@ export class BatchMailService {
 
     this.logger.log(`[BatchMailService] Đang bắt đầu gửi ${recipients.length} email mẫu ${templateCode}...`);
 
-    const results = {
+    const results: BatchMailResult = {
+      total: recipients.length,
       success: 0,
       failed: 0,
+      details: [],
     };
 
     for (const recipient of recipients) {
@@ -34,22 +61,29 @@ export class BatchMailService {
         let subject = template.subject;
 
         // Thay thế các biến trong body và subject
-        Object.keys(recipient).forEach((key) => {
-          const placeholder = new RegExp(`{{${key}}}`, 'g');
-          body = body.replace(placeholder, recipient[key]);
-          subject = subject.replace(placeholder, recipient[key]);
+        Object.entries(recipient).forEach(([key, value]) => {
+          if (typeof value !== 'string' || value.length === 0) {
+            return;
+          }
+
+          const placeholder = new RegExp(`{{${this.escapeRegExp(key)}}}`, 'g');
+          body = body.replace(placeholder, value);
+          subject = subject.replace(placeholder, value);
         });
 
         await this.mailerService.sendMail({
           to: recipient.email,
-          subject: subject,
+          subject,
           html: body,
         });
 
         results.success++;
-      } catch (err) {
-        this.logger.error(`[BatchMailService] Lỗi gửi mail cho ${recipient.email}: ${err.message}`);
+        results.details.push({ email: recipient.email, status: 'sent' });
+      } catch (error) {
+        const message = this.getErrorMessage(error);
+        this.logger.error(`[BatchMailService] Lỗi gửi mail cho ${recipient.email}: ${message}`);
         results.failed++;
+        results.details.push({ email: recipient.email, status: 'failed', error: message });
       }
     }
 
@@ -60,10 +94,10 @@ export class BatchMailService {
   /**
    * Gửi email hàng loạt với nội dung đã render sẵn từ FE (không cần lookup template DB)
    */
-  async sendDirectBatchEmail(subject: string, recipients: { email: string; fullName: string; htmlBody: string }[]) {
+  async sendDirectBatchEmail(subject: string, recipients: DirectMailRecipient[]): Promise<BatchMailResult> {
     this.logger.log(`[BatchMailService] Gửi trực tiếp ${recipients.length} email...`);
 
-    const results = { success: 0, failed: 0, details: [] as any[] };
+    const results: BatchMailResult = { total: recipients.length, success: 0, failed: 0, details: [] };
 
     for (const recipient of recipients) {
       try {
@@ -74,14 +108,27 @@ export class BatchMailService {
         });
         results.success++;
         results.details.push({ email: recipient.email, status: 'sent' });
-      } catch (err) {
-        this.logger.error(`[BatchMailService] Lỗi gửi mail cho ${recipient.email}: ${err.message}`);
+      } catch (error) {
+        const message = this.getErrorMessage(error);
+        this.logger.error(`[BatchMailService] Lỗi gửi mail cho ${recipient.email}: ${message}`);
         results.failed++;
-        results.details.push({ email: recipient.email, status: 'failed', error: err.message });
+        results.details.push({ email: recipient.email, status: 'failed', error: message });
       }
     }
 
     this.logger.log(`[BatchMailService] Hoàn tất! Thành công: ${results.success}, Thất bại: ${results.failed}`);
     return results;
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    return 'Unknown mail delivery error';
+  }
+
+  private escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 }
