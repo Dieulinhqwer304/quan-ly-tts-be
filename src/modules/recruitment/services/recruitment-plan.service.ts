@@ -66,6 +66,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     return raw
       .map((item) => {
         const title = typeof item.title === 'string' ? item.title.trim() : '';
+        const department = typeof item.department === 'string' ? item.department.trim() : '';
 
         const rawCount = item.count ?? item.requiredQuantity;
         const countNumber = typeof rawCount === 'number' ? rawCount : Number(rawCount);
@@ -74,7 +75,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
         const requirements = typeof item.requirements === 'string' ? item.requirements : undefined;
         const level = typeof item.level === 'string' ? item.level : undefined;
 
-        return { title, count, requirements, level };
+        return { title, department, count, requirements, level };
       })
       .filter((item) => item.title && item.count > 0);
   }
@@ -110,7 +111,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
         code: generatedCodes[index],
         title: item.title,
         recruitmentPlanId: plan.id,
-        department: plan.department,
+        department: item.department || plan.department,
         requiredQuantity: item.count,
         description: plan.description,
         requirements: item.requirements,
