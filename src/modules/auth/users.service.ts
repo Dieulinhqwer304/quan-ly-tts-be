@@ -73,6 +73,19 @@ export class UsersService extends BaseService<User> {
     return user;
   }
 
+  async findByIdWithPassword(id: string) {
+    return await this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'passwordHash', 'status'],
+    });
+  }
+
+  async updatePassword(id: string, newPassword: string) {
+    const salt = await bcrypt.genSalt();
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+    await this.userRepository.update(id, { passwordHash });
+  }
+
   async updateLastLogin(id: string) {
     await this.userRepository.update(id, { lastLoginAt: new Date() });
   }
@@ -83,9 +96,6 @@ export class UsersService extends BaseService<User> {
       where: { email: fixed.email },
       select: ['id', 'email', 'fullName', 'passwordHash', 'status', 'role'],
     });
-
-    const passwordMatches =
-      !!existing?.passwordHash && (await bcrypt.compare(fixed.password, existing.passwordHash));
 
     if (!existing) {
       await this.create({
@@ -100,17 +110,12 @@ export class UsersService extends BaseService<User> {
     if (
       existing.fullName !== fixed.fullName ||
       existing.role !== fixed.role ||
-      existing.status !== UserStatus.ACTIVE ||
-      !passwordMatches
+      existing.status !== UserStatus.ACTIVE
     ) {
-      const salt = await bcrypt.genSalt();
-      const passwordHash = await bcrypt.hash(fixed.password, salt);
-
       await this.userRepository.update(existing.id, {
         fullName: fixed.fullName,
         role: fixed.role,
         status: UserStatus.ACTIVE,
-        passwordHash,
       });
     }
   }
