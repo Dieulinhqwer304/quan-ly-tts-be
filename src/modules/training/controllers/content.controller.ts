@@ -15,9 +15,17 @@ export class TrainingContentController {
   @ApiOperation({ summary: 'Thêm tài liệu học tập mới (Video/PDF...)' })
   async createContent(@Body() dto: CreateModuleContentDto) {
     const orderIndex = await this.contentService.getNextOrderIndex(dto.moduleId);
+    const metadata: Record<string, unknown> = {};
+    if (typeof dto.durationMinutes === 'number') {
+      metadata.durationMinutes = dto.durationMinutes;
+    }
+    if (dto.assessmentFileUrl) {
+      metadata.assessmentFileUrl = dto.assessmentFileUrl;
+    }
+
     return this.contentService.create({
       ...dto,
-      metadata: dto.durationMinutes ? { durationMinutes: dto.durationMinutes } : undefined,
+      metadata: Object.keys(metadata).length ? metadata : undefined,
       orderIndex,
     } as any);
   }
@@ -39,7 +47,17 @@ export class TrainingContentController {
     };
 
     if (typeof dto.durationMinutes === 'number') {
-      patch.metadata = { durationMinutes: dto.durationMinutes };
+      patch.metadata = {
+        ...(patch.metadata as Record<string, unknown>),
+        durationMinutes: dto.durationMinutes,
+      };
+    }
+
+    if (dto.assessmentFileUrl) {
+      patch.metadata = {
+        ...(patch.metadata as Record<string, unknown>),
+        assessmentFileUrl: dto.assessmentFileUrl,
+      };
     }
 
     return this.contentService.update(id, patch as any);

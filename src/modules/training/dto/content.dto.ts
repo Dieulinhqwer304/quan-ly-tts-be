@@ -93,6 +93,11 @@ export class CreateModuleContentDto {
   @IsNumber()
   @IsOptional()
   durationMinutes?: number;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  assessmentFileUrl?: string;
 }
 
 export class UpdateModuleContentDto {
@@ -120,6 +125,11 @@ export class UpdateModuleContentDto {
   @IsNumber()
   @IsOptional()
   durationMinutes?: number;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  assessmentFileUrl?: string;
 }
 
 export class SubmitQuizDto {
