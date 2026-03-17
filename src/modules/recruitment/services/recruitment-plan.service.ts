@@ -175,7 +175,20 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     };
 
     if (latestApproval && latestApproval.status !== 'Approved') {
+      const existingDetails =
+        typeof latestApproval.details === 'object' && latestApproval.details !== null
+          ? (latestApproval.details as Record<string, unknown>)
+          : {};
+
+      const directorActionHistory = Array.isArray(existingDetails.directorActionHistory)
+        ? existingDetails.directorActionHistory
+        : [];
+
       Object.assign(latestApproval, approvalData);
+      latestApproval.details = {
+        ...(approvalData.details as Record<string, unknown>),
+        directorActionHistory,
+      };
       await this.approvalRepository.save(latestApproval);
       return;
     }

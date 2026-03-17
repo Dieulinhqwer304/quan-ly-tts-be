@@ -13,6 +13,14 @@ export type ApprovalUpdatePayload = {
   approverId?: string;
 };
 
+type DirectorActionHistoryItem = {
+  action: ApprovalUpdatePayload['status'];
+  note?: string;
+  actedAt: string;
+  approverId?: string;
+  previousStatus?: Approval['status'];
+};
+
 @Injectable()
 export class ApprovalService extends BaseService<Approval> {
   constructor(
@@ -28,9 +36,30 @@ export class ApprovalService extends BaseService<Approval> {
 
   async update(id: string, data: ApprovalUpdatePayload): Promise<Approval> {
     const approval = await this.findOne(id);
+    const previousDetails =
+      typeof approval.details === 'object' && approval.details !== null
+        ? (approval.details as Record<string, unknown>)
+        : {};
+
+    const existingHistory = Array.isArray(previousDetails.directorActionHistory)
+      ? (previousDetails.directorActionHistory as DirectorActionHistoryItem[])
+      : [];
+
+    const newHistoryItem: DirectorActionHistoryItem = {
+      action: data.status,
+      note: data.notes,
+      approverId: data.approverId,
+      actedAt: new Date().toISOString(),
+      previousStatus: approval.status,
+    };
+
     const updatedApproval = await super.update(id, {
       status: data.status,
       notes: data.notes,
+      details: {
+        ...previousDetails,
+        directorActionHistory: [...existingHistory, newHistoryItem],
+      },
     });
 
     const hasValidEntityId =
