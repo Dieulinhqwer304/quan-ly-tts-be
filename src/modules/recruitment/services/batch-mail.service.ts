@@ -12,6 +12,7 @@ interface DirectMailRecipient {
   email: string;
   fullName: string;
   htmlBody: string;
+  [key: string]: string | undefined;
 }
 
 export interface MailDeliveryDetail {
@@ -101,10 +102,29 @@ export class BatchMailService {
 
     for (const recipient of recipients) {
       try {
+        let renderedSubject = subject;
+        let renderedBody = recipient.htmlBody;
+
+        Object.entries(recipient).forEach(([key, value]) => {
+          if (key === 'email' || key === 'htmlBody' || typeof value !== 'string' || value.length === 0) {
+            return;
+          }
+
+          const aliases = this.getPlaceholderAliases(key);
+          aliases.forEach((alias) => {
+            const singleBracePlaceholder = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
+            const doubleBracePlaceholder = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+            renderedBody = renderedBody.replace(singleBracePlaceholder, value).replace(doubleBracePlaceholder, value);
+            renderedSubject = renderedSubject
+              .replace(singleBracePlaceholder, value)
+              .replace(doubleBracePlaceholder, value);
+          });
+        });
+
         await this.mailerService.sendMail({
           to: recipient.email,
-          subject,
-          html: recipient.htmlBody,
+          subject: renderedSubject,
+          html: renderedBody,
         });
         results.success++;
         results.details.push({ email: recipient.email, status: 'sent' });
@@ -130,5 +150,16 @@ export class BatchMailService {
 
   private escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  private getPlaceholderAliases(key: string): string[] {
+    const snakeCase = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/\s+/g, '_').toLowerCase();
+    const pascalCase = key.charAt(0).toUpperCase() + key.slice(1);
+    const titleSnakeCase = snakeCase
+      .split('_')
+      .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : part))
+      .join('_');
+
+    return Array.from(new Set([key, snakeCase, pascalCase, titleSnakeCase]));
   }
 }
