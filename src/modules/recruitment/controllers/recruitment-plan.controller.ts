@@ -19,6 +19,7 @@ export class RecruitmentPlanController {
 
   @Get()
   async findAll() {
+    await this.service.backfillActivePlansMissingJobPositions();
     const data = await this.service.findAll({ relations: ['jobPositions'] });
     return {
       hits: data.map((plan) => ({

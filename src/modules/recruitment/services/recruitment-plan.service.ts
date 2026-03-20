@@ -278,4 +278,16 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
 
     return plan;
   }
+
+  async backfillActivePlansMissingJobPositions(): Promise<void> {
+    const activePlans = await this.recruitmentPlanRepository.find({
+      where: {
+        status: RecruitmentPlanStatus.PLAN_ACTIVE,
+      },
+    });
+
+    for (const plan of activePlans) {
+      await this.syncPlanJobPositions(plan);
+    }
+  }
 }

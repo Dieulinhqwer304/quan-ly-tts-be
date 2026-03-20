@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JobPositionService } from '../services/job-position.service';
+import { RecruitmentPlanService } from '../services/recruitment-plan.service';
 import { CreateJobPositionDto, UpdateJobPositionDto } from '../dto/job-position.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RecruitmentPlanStatus } from '../../../common/constants/status.enum';
@@ -8,7 +9,10 @@ import { RecruitmentPlanStatus } from '../../../common/constants/status.enum';
 @ApiTags('Recruitment - Job Positions')
 @Controller('job-positions')
 export class JobPositionController {
-  constructor(private readonly service: JobPositionService) {}
+  constructor(
+    private readonly service: JobPositionService,
+    private readonly recruitmentPlanService: RecruitmentPlanService,
+  ) {}
 
   @Post()
   @ApiBearerAuth()
@@ -27,6 +31,10 @@ export class JobPositionController {
     // Convert status from frontend "Open" to backend "open"
     const dbStatus = status ? status.toLowerCase() : undefined;
     const isPublicMode = String(publicMode || '').toLowerCase() === 'true' || String(publicMode || '') === '1';
+
+    if (!isPublicMode) {
+      await this.recruitmentPlanService.backfillActivePlansMissingJobPositions();
+    }
 
     const baseCondition: any = {};
     if (isPublicMode) {
