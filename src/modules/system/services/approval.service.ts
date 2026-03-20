@@ -82,7 +82,11 @@ export class ApprovalService extends BaseService<Approval> {
       return;
     }
 
-    const rawPositions = Array.isArray(details.positions) ? (details.positions as Array<Record<string, unknown>>) : [];
+    const rawPositions = Array.isArray(details.positions)
+      ? (details.positions as Array<Record<string, unknown>>)
+      : Array.isArray(details.jobPositions)
+        ? (details.jobPositions as Array<Record<string, unknown>>)
+        : [];
     const positions = this.normalizePositions(rawPositions);
     if (positions.length === 0) {
       return;
