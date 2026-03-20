@@ -202,7 +202,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
 
     const planData: DeepPartial<RecruitmentPlan> = {
       ...planInput,
-      status: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+      status: RecruitmentPlanStatus.PLAN_DRAFT,
       approvedBy: undefined,
       approvedAt: undefined,
       rejectionReason: undefined,
@@ -218,8 +218,8 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
   async update(id: string, data: DeepPartial<RecruitmentPlan> & RecruitmentPlanExtraPayload): Promise<RecruitmentPlan> {
     const { positions, jobPositions, ...planInput } = data;
 
-    if (data.status === RecruitmentPlanStatus.PLAN_ACTIVE || data.status === RecruitmentPlanStatus.PLAN_REJECTED) {
-      throw new BadRequestException('Kế hoạch chỉ được Active/Rejected qua luồng phê duyệt của Director');
+    if (data.status === RecruitmentPlanStatus.PLAN_REJECTED) {
+      throw new BadRequestException('Không thể chuyển trạng thái sang Rejected tại màn hình chỉnh sửa kế hoạch');
     }
 
     const plan = await super.update(id, planInput);

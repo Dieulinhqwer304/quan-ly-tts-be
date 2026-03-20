@@ -27,7 +27,7 @@ export class RecruitmentPlan extends BaseEntity {
   @Column({
     type: 'enum',
     enum: RecruitmentPlanStatus,
-    default: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+    default: RecruitmentPlanStatus.PLAN_DRAFT,
   })
   status: RecruitmentPlanStatus;
 
