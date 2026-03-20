@@ -18,7 +18,23 @@ export class EvaluationService extends BaseService<Evaluation> {
   async create(data: CreateEvaluationDto): Promise<Evaluation> {
     const overallScore =
       data.overallScore !== undefined && data.overallScore !== null ? Number(data.overallScore) : this.calculateOverallScore(data);
-    return super.create({ ...data, overallScore } as any);
+    const existingEvaluation = await this.findLatestByInternAndType(data.internId, data.type);
+
+    if (existingEvaluation) {
+      Object.assign(existingEvaluation, {
+        ...data,
+        overallScore,
+        status: data.status ?? existingEvaluation.status ?? 'completed',
+      });
+
+      return this.evaluationRepository.save(existingEvaluation);
+    }
+
+    return super.create({
+      ...data,
+      overallScore,
+      status: data.status ?? 'completed',
+    } as any);
   }
 
   async update(id: string, data: UpdateEvaluationDto): Promise<Evaluation> {
@@ -45,11 +61,53 @@ export class EvaluationService extends BaseService<Evaluation> {
   }
 
   async findByIntern(internId: string): Promise<Evaluation[]> {
-    return this.evaluationRepository.find({
+    const evaluations = await this.evaluationRepository.find({
       where: { internId },
       relations: ['mentor'],
-      order: { evaluationDate: 'ASC' },
+      order: { updatedAt: 'DESC' },
     });
+
+    const phaseMap = new Map<string, Evaluation>();
+
+    evaluations.forEach((evaluation) => {
+      const existing = phaseMap.get(evaluation.type);
+      if (!existing || this.shouldReplacePhaseEvaluation(existing, evaluation)) {
+        phaseMap.set(evaluation.type, evaluation);
+      }
+    });
+
+    return Array.from(phaseMap.values()).sort(
+      (left, right) => this.getPhaseOrder(left.type) - this.getPhaseOrder(right.type),
+    );
+  }
+
+  private async findLatestByInternAndType(internId: string, type: string): Promise<Evaluation | null> {
+    return this.evaluationRepository.findOne({
+      where: { internId, type },
+      order: { updatedAt: 'DESC' },
+    });
+  }
+
+  private shouldReplacePhaseEvaluation(current: Evaluation, candidate: Evaluation): boolean {
+    if (candidate.status === 'draft' && current.status !== 'draft') {
+      return true;
+    }
+
+    if (candidate.status !== 'draft' && current.status === 'draft') {
+      return false;
+    }
+
+    return new Date(candidate.updatedAt).getTime() > new Date(current.updatedAt).getTime();
+  }
+
+  private getPhaseOrder(type: string): number {
+    const orderMap: Record<string, number> = {
+      Probation: 0,
+      'Mid-term': 1,
+      Final: 2,
+    };
+
+    return orderMap[type] ?? Number.MAX_SAFE_INTEGER;
   }
 
   private calculateOverallScore(data: any): number {

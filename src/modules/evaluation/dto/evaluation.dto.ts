@@ -60,6 +60,11 @@ export class CreateEvaluationDto {
   @IsString()
   @IsOptional()
   decision?: string;
+
+  @ApiProperty({ required: false, example: 'draft' })
+  @IsString()
+  @IsOptional()
+  status?: string;
 }
 
 export class UpdateEvaluationDto extends CreateEvaluationDto {}
