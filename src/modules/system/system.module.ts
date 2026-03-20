@@ -9,6 +9,7 @@ import { SystemSetting } from './entities/system-setting.entity';
 import { Approval } from './entities/approval.entity';
 import { RecruitmentPlan } from '../recruitment/entities/recruitment-plan.entity';
 import { Candidate } from '../recruitment/entities/candidate.entity';
+import { JobPosition } from '../recruitment/entities/job-position.entity';
 
 import { NotificationService } from './services/notification.service';
 import { EmailTemplateService } from './services/email-template.service';
@@ -33,6 +34,7 @@ import { ApprovalController } from './controllers/approval.controller';
       Approval,
       RecruitmentPlan,
       Candidate,
+      JobPosition,
     ]),
   ],
   controllers: [EmailTemplateController, SystemSettingController, SeedController, ApprovalController],

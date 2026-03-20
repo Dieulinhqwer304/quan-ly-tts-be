@@ -5,7 +5,8 @@ import { BaseService } from '../../../common/services/base.service';
 import { Approval } from '../entities/approval.entity';
 import { RecruitmentPlan } from '../../recruitment/entities/recruitment-plan.entity';
 import { Candidate } from '../../recruitment/entities/candidate.entity';
-import { RecruitmentPlanStatus, CandidateStatus } from '../../../common/constants/status.enum';
+import { JobPosition } from '../../recruitment/entities/job-position.entity';
+import { RecruitmentPlanStatus, CandidateStatus, JobPositionStatus } from '../../../common/constants/status.enum';
 
 export type ApprovalUpdatePayload = {
   status: 'Approved' | 'Rejected' | 'Adjusting';
@@ -30,8 +31,78 @@ export class ApprovalService extends BaseService<Approval> {
     private readonly planRepository: Repository<RecruitmentPlan>,
     @InjectRepository(Candidate)
     private readonly candidateRepository: Repository<Candidate>,
+    @InjectRepository(JobPosition)
+    private readonly jobPositionRepository: Repository<JobPosition>,
   ) {
     super(approvalRepository);
+  }
+
+  private normalizePositions(raw: Array<Record<string, unknown>> = []) {
+    return raw
+      .map((item) => {
+        const title = typeof item.title === 'string' ? item.title.trim() : '';
+        const department = typeof item.department === 'string' ? item.department.trim() : '';
+        const rawCount = item.count ?? item.requiredQuantity;
+        const countNumber = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+        const count = Number.isFinite(countNumber) ? Math.max(0, countNumber) : 0;
+        const requirements = typeof item.requirements === 'string' ? item.requirements : undefined;
+        return { title, department, count, requirements };
+      })
+      .filter((item) => item.title && item.count > 0);
+  }
+
+  private async getLatestJobCodeIndex(): Promise<number> {
+    const raw = await this.jobPositionRepository
+      .createQueryBuilder('job')
+      .withDeleted()
+      .select("COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)", 'maxCode')
+      .where("job.code ~ '^JOB-[0-9]+$'")
+      .getRawOne<{ maxCode: string }>();
+
+    return Number(raw?.maxCode ?? 0);
+  }
+
+  private async generateJobCodes(amount: number): Promise<string[]> {
+    if (amount <= 0) return [];
+    const latestIndex = await this.getLatestJobCodeIndex();
+    return Array.from({ length: amount }, (_, index) => `JOB-${(latestIndex + index + 1).toString().padStart(3, '0')}`);
+  }
+
+  private async ensureJobPositionsForActivePlan(
+    planId: string,
+    details: Record<string, unknown>,
+  ): Promise<void> {
+    const plan = await this.planRepository.findOne({ where: { id: planId } });
+    if (!plan || plan.status !== RecruitmentPlanStatus.PLAN_ACTIVE) {
+      return;
+    }
+
+    const existingCount = await this.jobPositionRepository.count({ where: { recruitmentPlanId: plan.id } });
+    if (existingCount > 0) {
+      return;
+    }
+
+    const rawPositions = Array.isArray(details.positions) ? (details.positions as Array<Record<string, unknown>>) : [];
+    const positions = this.normalizePositions(rawPositions);
+    if (positions.length === 0) {
+      return;
+    }
+
+    const codes = await this.generateJobCodes(positions.length);
+    const entities = positions.map((item, index) =>
+      this.jobPositionRepository.create({
+        code: codes[index],
+        title: item.title,
+        recruitmentPlanId: plan.id,
+        department: item.department || plan.department,
+        requiredQuantity: item.count,
+        description: plan.description,
+        requirements: item.requirements,
+        status: JobPositionStatus.JOB_DRAFT,
+      }),
+    );
+
+    await this.jobPositionRepository.save(entities);
   }
 
   async update(id: string, data: ApprovalUpdatePayload): Promise<Approval> {
@@ -79,6 +150,12 @@ export class ApprovalService extends BaseService<Approval> {
           approvedBy: data.approverId,
           approvedAt: new Date(),
         });
+
+        const approvalDetails =
+          typeof approval.details === 'object' && approval.details !== null
+            ? (approval.details as Record<string, unknown>)
+            : {};
+        await this.ensureJobPositionsForActivePlan(approval.entityId, approvalDetails);
       } else if (data.status === 'Rejected') {
         await this.planRepository.update(approval.entityId, {
           status: RecruitmentPlanStatus.PLAN_REJECTED,
