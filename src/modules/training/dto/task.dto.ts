@@ -74,6 +74,11 @@ export class UpdateTaskDto {
   @ApiProperty({ required: false, type: [String] })
   @IsOptional()
   attachments?: string[];
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  revisionRequest?: string;
 }
 
 export class CreateTaskCommentDto {

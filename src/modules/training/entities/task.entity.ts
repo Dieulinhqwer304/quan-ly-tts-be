@@ -53,6 +53,9 @@ export class Task extends BaseEntity {
   @Column({ type: 'simple-array', nullable: true })
   attachments: string[];
 
+  @Column({ name: 'revision_request', type: 'text', nullable: true })
+  revisionRequest: string;
+
   @Column({ name: 'completed_at', nullable: true })
   completedAt: Date;
 
