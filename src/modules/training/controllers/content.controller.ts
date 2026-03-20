@@ -65,10 +65,10 @@ export class TrainingContentController {
       };
     }
 
-    if (dto.assessmentFileUrl) {
+    if (typeof dto.assessmentFileUrl === 'string') {
       patch.metadata = {
         ...(patch.metadata as Record<string, unknown>),
-        assessmentFileUrl: dto.assessmentFileUrl,
+        assessmentFileUrl: dto.assessmentFileUrl.trim(),
       };
     }
 
