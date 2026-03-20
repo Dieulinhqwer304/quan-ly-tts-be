@@ -80,6 +80,26 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
       .filter((item) => item.title && item.count > 0);
   }
 
+  private async getPlannedPositionsFromLatestApproval(planId: string) {
+    const latestApproval = await this.approvalRepository.findOne({
+      where: {
+        type: 'Recruitment',
+        entityId: planId,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    const rawDetails =
+      typeof latestApproval?.details === 'object' && latestApproval.details !== null
+        ? (latestApproval.details as Record<string, unknown>)
+        : {};
+
+    const rawPositions = Array.isArray(rawDetails.positions) ? (rawDetails.positions as Array<Record<string, unknown>>) : [];
+    return this.normalizePositions(rawPositions);
+  }
+
   private async generateJobCodes(amount: number): Promise<string[]> {
     if (amount <= 0) return [];
 
@@ -93,16 +113,23 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     plan: RecruitmentPlan,
     payload?: DeepPartial<RecruitmentPlan> & RecruitmentPlanExtraPayload,
   ): Promise<void> {
-    const rawPositions = payload?.positions || payload?.jobPositions || [];
-    const normalizedPositions = this.normalizePositions(rawPositions);
-
-    if (normalizedPositions.length === 0) return;
-
-    if (plan.status === RecruitmentPlanStatus.PLAN_ACTIVE || plan.status === RecruitmentPlanStatus.PLAN_CLOSED) {
+    if (plan.status !== RecruitmentPlanStatus.PLAN_ACTIVE) {
       return;
     }
 
-    await this.jobPositionRepository.delete({ recruitmentPlanId: plan.id });
+    const existingPositions = await this.jobPositionRepository.count({
+      where: { recruitmentPlanId: plan.id },
+    });
+    if (existingPositions > 0) {
+      return;
+    }
+
+    const rawPositions = payload?.positions || payload?.jobPositions || [];
+    let normalizedPositions = this.normalizePositions(rawPositions);
+    if (normalizedPositions.length === 0) {
+      normalizedPositions = await this.getPlannedPositionsFromLatestApproval(plan.id);
+    }
+    if (normalizedPositions.length === 0) return;
 
     for (let attempt = 0; attempt < RecruitmentPlanService.MAX_RETRIES; attempt += 1) {
       const generatedCodes = await this.generateJobCodes(normalizedPositions.length);
