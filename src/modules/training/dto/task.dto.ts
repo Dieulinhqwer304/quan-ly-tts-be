@@ -29,6 +29,10 @@ export class CreateTaskDto {
   @IsString()
   @IsOptional()
   priority?: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  attachments?: string[];
 }
 
 export class UpdateTaskDto {
@@ -66,6 +70,10 @@ export class UpdateTaskDto {
   @IsEnum(TaskStatus)
   @IsOptional()
   status?: TaskStatus;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  attachments?: string[];
 }
 
 export class CreateTaskCommentDto {
@@ -78,4 +86,8 @@ export class CreateTaskCommentDto {
   @IsString()
   @IsNotEmpty()
   content: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  attachments?: string[];
 }

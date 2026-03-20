@@ -81,7 +81,7 @@ export class TaskController {
   @Post(':id/comments')
   @ApiOperation({ summary: 'Thêm thảo luận mới vào nhiệm vụ' })
   addComment(@Param('id') id: string, @Body() dto: CreateTaskCommentDto, @CurrentUser() user: any) {
-    return this.service.addComment(id, user.id, dto.content);
+    return this.service.addComment(id, user.id, dto.content, dto.attachments);
   }
 
   @Delete(':id')

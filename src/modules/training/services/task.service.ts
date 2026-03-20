@@ -65,6 +65,7 @@ export class TaskService extends BaseService<Task> {
       ...data,
       code,
       dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
+      attachments: Array.isArray(data.attachments) ? data.attachments : [],
     };
     return super.create(payload);
   }
@@ -75,11 +76,12 @@ export class TaskService extends BaseService<Task> {
     return await this.taskRepository.save(task);
   }
 
-  async addComment(taskId: string, userId: string, commentText: string): Promise<TaskComment> {
+  async addComment(taskId: string, userId: string, commentText: string, attachments?: string[]): Promise<TaskComment> {
     const comment = this.commentRepository.create({
       taskId: taskId,
       userId: userId,
       comment: commentText,
+      attachments: Array.isArray(attachments) ? attachments : [],
     });
     return await this.commentRepository.save(comment);
   }
