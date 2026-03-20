@@ -37,6 +37,11 @@ export class CreateEvaluationDto {
   progressScore?: number;
 
   @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  overallScore?: number;
+
+  @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
   strengths?: string;

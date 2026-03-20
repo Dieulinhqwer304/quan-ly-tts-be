@@ -16,15 +16,25 @@ export class EvaluationService extends BaseService<Evaluation> {
 
   // Logic tính điểm overallScore tự động
   async create(data: CreateEvaluationDto): Promise<Evaluation> {
-    const overallScore = this.calculateOverallScore(data);
+    const overallScore =
+      data.overallScore !== undefined && data.overallScore !== null ? Number(data.overallScore) : this.calculateOverallScore(data);
     return super.create({ ...data, overallScore } as any);
   }
 
   async update(id: string, data: UpdateEvaluationDto): Promise<Evaluation> {
-    if (data.technicalScore || data.attitudeScore || data.teamworkScore || data.progressScore) {
+    if (
+      data.overallScore !== undefined ||
+      data.technicalScore !== undefined ||
+      data.attitudeScore !== undefined ||
+      data.teamworkScore !== undefined ||
+      data.progressScore !== undefined
+    ) {
       const evaluation = await this.findOne(id);
       const mergedData = { ...evaluation, ...data };
-      const overallScore = this.calculateOverallScore(mergedData);
+      const overallScore =
+        mergedData.overallScore !== undefined && mergedData.overallScore !== null
+          ? Number(mergedData.overallScore)
+          : this.calculateOverallScore(mergedData);
       return super.update(id, { ...data, overallScore } as any);
     }
     return super.update(id, data as any);
