@@ -98,6 +98,12 @@ export class CreateModuleContentDto {
   @IsString()
   @IsOptional()
   assessmentFileUrl?: string;
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  documentUrls?: string[];
 }
 
 export class UpdateModuleContentDto {
@@ -130,6 +136,12 @@ export class UpdateModuleContentDto {
   @IsString()
   @IsOptional()
   assessmentFileUrl?: string;
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  documentUrls?: string[];
 }
 
 export class SubmitQuizDto {

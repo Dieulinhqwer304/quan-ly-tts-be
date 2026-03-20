@@ -22,6 +22,9 @@ export class TrainingContentController {
     if (dto.assessmentFileUrl) {
       metadata.assessmentFileUrl = dto.assessmentFileUrl;
     }
+    if (Array.isArray(dto.documentUrls) && dto.documentUrls.length > 0) {
+      metadata.documentUrls = dto.documentUrls;
+    }
 
     return this.contentService.create({
       ...dto,
@@ -38,12 +41,21 @@ export class TrainingContentController {
 
   @Patch('contents/:id')
   @ApiOperation({ summary: 'Cập nhật tài liệu học tập' })
-  updateContent(@Param('id') id: string, @Body() dto: UpdateModuleContentDto) {
+  async updateContent(@Param('id') id: string, @Body() dto: UpdateModuleContentDto) {
+    const existingContent = await this.contentService.findOne(id);
+    const existingMetadata =
+      typeof existingContent?.metadata === 'object' && existingContent.metadata !== null
+        ? (existingContent.metadata as Record<string, unknown>)
+        : {};
+
     const patch: Record<string, unknown> = {
       moduleId: dto.moduleId,
       type: dto.type,
       title: dto.title,
       contentUrl: dto.contentUrl,
+      metadata: {
+        ...existingMetadata,
+      },
     };
 
     if (typeof dto.durationMinutes === 'number') {
@@ -57,6 +69,13 @@ export class TrainingContentController {
       patch.metadata = {
         ...(patch.metadata as Record<string, unknown>),
         assessmentFileUrl: dto.assessmentFileUrl,
+      };
+    }
+
+    if (Array.isArray(dto.documentUrls)) {
+      patch.metadata = {
+        ...(patch.metadata as Record<string, unknown>),
+        documentUrls: dto.documentUrls,
       };
     }
 
