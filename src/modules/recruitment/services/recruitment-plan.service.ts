@@ -164,8 +164,29 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     plan: RecruitmentPlan,
     payload?: DeepPartial<RecruitmentPlan> & RecruitmentPlanExtraPayload,
   ) {
+    const latestApproval = await this.approvalRepository.findOne({
+      where: {
+        type: 'Recruitment',
+        entityId: plan.id,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
     const rawPositions = payload?.positions || payload?.jobPositions || [];
-    const positions = this.normalizePositions(rawPositions);
+    const incomingPositions = this.normalizePositions(rawPositions);
+    const existingDetails =
+      typeof latestApproval?.details === 'object' && latestApproval.details !== null
+        ? (latestApproval.details as Record<string, unknown>)
+        : {};
+    const preservedRawPositions = Array.isArray(existingDetails.positions)
+      ? (existingDetails.positions as Array<Record<string, unknown>>)
+      : Array.isArray(existingDetails.jobPositions)
+        ? (existingDetails.jobPositions as Array<Record<string, unknown>>)
+        : [];
+    const positions =
+      incomingPositions.length > 0 ? incomingPositions : this.normalizePositions(preservedRawPositions);
     const totalPositions = positions.reduce((sum, item) => sum + item.count, 0);
 
     const priority =
@@ -177,16 +198,6 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
       positions,
       justification: payload?.description || plan.description || undefined,
     };
-
-    const latestApproval = await this.approvalRepository.findOne({
-      where: {
-        type: 'Recruitment',
-        entityId: plan.id,
-      },
-      order: {
-        createdAt: 'DESC',
-      },
-    });
 
     const approvalData: DeepPartial<Approval> = {
       type: 'Recruitment',
@@ -202,11 +213,6 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     };
 
     if (latestApproval && latestApproval.status !== 'Approved') {
-      const existingDetails =
-        typeof latestApproval.details === 'object' && latestApproval.details !== null
-          ? (latestApproval.details as Record<string, unknown>)
-          : {};
-
       const directorActionHistory = Array.isArray(existingDetails.directorActionHistory)
         ? existingDetails.directorActionHistory
         : [];

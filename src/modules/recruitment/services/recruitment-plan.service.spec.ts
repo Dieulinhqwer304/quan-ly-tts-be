@@ -9,8 +9,8 @@ import { RecruitmentPlanStatus } from '../../../common/constants/status.enum';
 
 describe('RecruitmentPlanService', () => {
   let service: RecruitmentPlanService;
-  let recruitmentPlanRepository: jest.Mocked<Pick<Repository<RecruitmentPlan>, 'find' | 'findOne'>>;
-  let approvalRepository: jest.Mocked<Pick<Repository<Approval>, 'findOne'>>;
+  let recruitmentPlanRepository: jest.Mocked<Pick<Repository<RecruitmentPlan>, 'find' | 'findOne' | 'save'>>;
+  let approvalRepository: jest.Mocked<Pick<Repository<Approval>, 'findOne' | 'save'>>;
   let jobPositionRepository: jest.Mocked<
     Pick<Repository<JobPosition>, 'count' | 'create' | 'save' | 'createQueryBuilder'>
   >;
@@ -19,10 +19,12 @@ describe('RecruitmentPlanService', () => {
     recruitmentPlanRepository = {
       find: jest.fn(),
       findOne: jest.fn(),
+      save: jest.fn(async (payload) => payload as RecruitmentPlan),
     };
 
     approvalRepository = {
       findOne: jest.fn(),
+      save: jest.fn(async (payload) => payload as Approval),
     };
 
     jobPositionRepository = {
@@ -100,5 +102,58 @@ describe('RecruitmentPlanService', () => {
       }),
     ]);
     expect(jobPositionRepository.save).toHaveBeenCalled();
+  });
+
+  it('preserves planned positions from the latest approval when resubmitting without explicit positions payload', async () => {
+    const planId = '0e077b17-fd77-4229-812e-961e88207179';
+
+    recruitmentPlanRepository.findOne.mockResolvedValueOnce({
+      id: planId,
+      name: 'Frontend batch',
+      batch: 'Batch 01',
+      department: 'Engineering',
+      description: 'Frontend interns',
+      startDate: new Date('2026-04-01'),
+      endDate: new Date('2026-06-30'),
+      status: RecruitmentPlanStatus.PLAN_DRAFT,
+    } as RecruitmentPlan);
+
+    approvalRepository.findOne.mockResolvedValueOnce({
+      id: 'approval-id',
+      type: 'Recruitment',
+      entityId: planId,
+      status: 'Pending',
+      details: {
+        totalPositions: 2,
+        positions: [
+          {
+            title: 'Frontend Intern',
+            department: 'Engineering',
+            count: 2,
+            requirements: 'React',
+          },
+        ],
+      },
+    } as Approval);
+
+    await service.update(planId, {
+      status: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+    });
+
+    expect(approvalRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({
+          totalPositions: 2,
+          positions: [
+            expect.objectContaining({
+              title: 'Frontend Intern',
+              department: 'Engineering',
+              count: 2,
+              requirements: 'React',
+            }),
+          ],
+        }),
+      }),
+    );
   });
 });
