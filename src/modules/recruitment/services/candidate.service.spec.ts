@@ -8,13 +8,13 @@ import { UsersService } from '../../auth/users.service';
 import { InternService } from '../../training/services/intern.service';
 import { MailerService } from '../../../providers/mailer/mailer.service';
 import { CandidateStatus } from '../../../common/constants/status.enum';
-import { BadRequestException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 
 describe('CandidateService', () => {
   let service: CandidateService;
   let candidateRepository: jest.Mocked<Pick<Repository<Candidate>, 'findOne' | 'save'>>;
   let usersService: { findByEmail: jest.Mock; create: jest.Mock };
-  let internService: { create: jest.Mock };
+  let internService: { create: jest.Mock; findByCandidateId: jest.Mock };
   let mailerService: { sendMail: jest.Mock };
 
   beforeEach(async () => {
@@ -30,6 +30,7 @@ describe('CandidateService', () => {
 
     internService = {
       create: jest.fn().mockResolvedValue({ id: 'intern-1' }),
+      findByCandidateId: jest.fn().mockResolvedValue(null),
     };
 
     mailerService = {
@@ -73,7 +74,7 @@ describe('CandidateService', () => {
     jest.clearAllMocks();
   });
 
-  it('passes learningPathId to intern creation when converting a candidate', async () => {
+  it('allows converting a candidate to intern without learningPathId', async () => {
     candidateRepository.findOne.mockResolvedValue({
       id: 'candidate-1',
       fullName: 'Nguyen Van A',
@@ -88,24 +89,42 @@ describe('CandidateService', () => {
     } as Candidate);
     candidateRepository.save.mockImplementation(async (candidate) => candidate as Candidate);
 
-    await service.convertToIntern('candidate-1', 'mentor-1', 'learning-path-1');
+    await service.convertToIntern('candidate-1', 'mentor-1');
 
     expect(internService.create).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
         candidateId: 'candidate-1',
         mentorId: 'mentor-1',
-        learningPathId: 'learning-path-1',
+      }),
+    );
+
+    expect(internService.create).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        learningPathId: expect.anything(),
       }),
     );
   });
 
-  it('rejects convert requests without learningPathId', async () => {
-    await expect(service.convertToIntern('candidate-1', 'mentor-1', undefined as never)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+  it('throws conflict when candidate already has an intern record', async () => {
+    candidateRepository.findOne.mockResolvedValue({
+      id: 'candidate-1',
+      fullName: 'Nguyen Van A',
+      email: 'candidate@example.com',
+      phone: '0123456789',
+      avatarUrl: null,
+      status: CandidateStatus.OFFER,
+      job: {
+        title: 'Frontend Intern',
+        department: 'Engineering',
+      },
+    } as Candidate);
+    internService.findByCandidateId.mockResolvedValue({ id: 'intern-1', candidateId: 'candidate-1' });
 
-    expect(candidateRepository.findOne).not.toHaveBeenCalled();
+    await expect(service.convertToIntern('candidate-1', 'mentor-1')).rejects.toBeInstanceOf(ConflictException);
+
+    expect(usersService.create).not.toHaveBeenCalled();
     expect(internService.create).not.toHaveBeenCalled();
+    expect(candidateRepository.save).not.toHaveBeenCalled();
   });
 });

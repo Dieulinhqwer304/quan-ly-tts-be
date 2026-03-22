@@ -74,7 +74,8 @@ export class ConvertCandidateToInternDto {
   @IsUUID()
   mentorId: string;
 
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsUUID()
-  learningPathId: string;
+  @IsOptional()
+  learningPathId?: string;
 }

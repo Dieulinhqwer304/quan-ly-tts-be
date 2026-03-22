@@ -24,7 +24,7 @@ export class InternService extends BaseService<Intern> {
     super(internRepository);
   }
 
-  private async resolveTrack(learningPathId?: string, track?: string): Promise<string> {
+  private async resolveTrack(learningPathId?: string, track?: string | null): Promise<string | null> {
     if (learningPathId) {
       const learningPath = await this.learningPathRepository.findOne({ where: { id: learningPathId } });
       if (!learningPath) {
@@ -34,7 +34,7 @@ export class InternService extends BaseService<Intern> {
     }
 
     if (!track || !track.trim()) {
-      throw new BadRequestException('Track là bắt buộc khi chưa chọn learning path');
+      return null;
     }
 
     return track;
@@ -100,6 +100,10 @@ export class InternService extends BaseService<Intern> {
     }
 
     return intern;
+  }
+
+  async findByCandidateId(candidateId: string): Promise<Intern | null> {
+    return await this.internRepository.findOne({ where: { candidateId } });
   }
 
   async findByUserId(userId: string): Promise<Intern> {

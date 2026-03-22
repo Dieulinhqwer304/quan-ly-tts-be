@@ -149,6 +149,10 @@ export class SeedService {
           status: InternStatus.ACTIVE,
         });
         intern = await queryRunner.manager.save(intern);
+
+        candidate.status = CandidateStatus.CONVERTED_TO_INTERN;
+        candidate.userId = internUser.id;
+        candidate = await queryRunner.manager.save(candidate);
       }
 
       // 9. Seed Tasks

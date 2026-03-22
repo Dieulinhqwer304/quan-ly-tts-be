@@ -15,7 +15,7 @@ export class CreateInternDto {
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
-  track?: string;
+  track?: string | null;
 
   @ApiProperty({ required: false })
   @IsUUID()
@@ -54,7 +54,7 @@ export class UpdateInternDto {
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
-  track?: string;
+  track?: string | null;
 
   @ApiProperty({ required: false })
   @IsUUID()

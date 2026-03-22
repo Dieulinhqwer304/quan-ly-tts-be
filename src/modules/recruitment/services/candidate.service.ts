@@ -162,13 +162,9 @@ export class CandidateService extends BaseService<Candidate> {
     return summary;
   }
 
-  async convertToIntern(candidateId: string, mentorId: string, learningPathId: string): Promise<any> {
+  async convertToIntern(candidateId: string, mentorId: string, learningPathId?: string): Promise<any> {
     if (!mentorId?.trim()) {
       throw new BadRequestException('Mentor là bắt buộc');
-    }
-
-    if (!learningPathId?.trim()) {
-      throw new BadRequestException('Lộ trình đào tạo là bắt buộc');
     }
 
     const candidate = await this.candidateRepository.findOne({
@@ -182,6 +178,11 @@ export class CandidateService extends BaseService<Candidate> {
 
     if (candidate.status === CandidateStatus.CONVERTED_TO_INTERN) {
       throw new ConflictException('Ứng viên này đã được chuyển thành thực tập sinh rồi nhé!');
+    }
+
+    const existingIntern = await this.internService.findByCandidateId(candidate.id);
+    if (existingIntern) {
+      throw new ConflictException('Ứng viên này đã có hồ sơ thực tập sinh rồi nhé!');
     }
 
     // 0. Khởi tạo Username & Random Password
@@ -202,7 +203,7 @@ export class CandidateService extends BaseService<Candidate> {
     const intern = await this.internService.create({
       userId: newUser.id,
       candidateId: candidate.id,
-      learningPathId,
+      learningPathId: learningPathId?.trim() || undefined,
       mentorId: mentorId,
       department: candidate.job?.department || 'R&D',
       startDate: new Date(),

@@ -27,8 +27,8 @@ export class Intern extends BaseEntity {
   @Column({ name: 'candidate_id', nullable: true })
   candidateId: string;
 
-  @Column()
-  track: string; // Frontend, Backend, etc.
+  @Column({ type: 'varchar', nullable: true })
+  track: string | null; // Frontend, Backend, etc.
 
   @ManyToOne(() => User)
   @JoinColumn({ name: 'mentor_id' })
