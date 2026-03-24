@@ -2,6 +2,10 @@ import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 
+// UNUSED ENTITY:
+// Not referenced by services/controllers/repositories or reverse relations.
+// Kept in source for reference, but removed from active TypeORM module registration.
+
 @Entity('file_uploads')
 export class FileUpload extends BaseEntity {
   @ManyToOne(() => User)

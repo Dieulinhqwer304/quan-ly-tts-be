@@ -2,6 +2,10 @@ import { Entity, Column, ManyToMany, JoinTable } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Permission } from './permission.entity';
 
+// UNUSED ENTITY:
+// Current auth flow uses enum RoleName on User instead of the roles table.
+// Kept in source for reference, but removed from active TypeORM module registration.
+
 @Entity('roles')
 export class Role extends BaseEntity {
   @Column({ unique: true })

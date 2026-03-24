@@ -2,6 +2,10 @@ import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 
+// UNUSED ENTITY:
+// Only referenced by NotificationService, and that service is not consumed by controllers or other modules.
+// Kept in source for reference, but removed from active TypeORM module registration.
+
 @Entity('notifications')
 export class Notification extends BaseEntity {
   @ManyToOne(() => User)

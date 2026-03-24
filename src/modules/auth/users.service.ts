@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../common/services/base.service';
 import { User } from './entities/user.entity';
-import { Role } from './entities/role.entity';
 import * as bcrypt from 'bcrypt';
 import { RoleName, UserStatus } from '../../common/constants/roles.enum';
 

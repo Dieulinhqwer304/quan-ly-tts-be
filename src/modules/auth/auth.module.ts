@@ -4,17 +4,24 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { User } from './entities/user.entity';
-import { Role } from './entities/role.entity';
-import { Permission } from './entities/permission.entity';
 import { UsersService } from './users.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { UsersController } from './users.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
+// UNUSED ENTITIES:
+// import { Role } from './entities/role.entity';
+// import { Permission } from './entities/permission.entity';
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, Permission]),
+    TypeOrmModule.forFeature([
+      User,
+      // UNUSED ENTITIES:
+      // Role,
+      // Permission,
+    ]),
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

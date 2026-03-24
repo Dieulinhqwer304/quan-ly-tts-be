@@ -2,6 +2,10 @@ import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 
+// UNUSED ENTITY:
+// Not referenced by services/controllers/repositories or reverse relations.
+// Kept in source for reference, but removed from active TypeORM module registration.
+
 @Entity('audit_logs')
 export class AuditLog extends BaseEntity {
   @ManyToOne(() => User, { nullable: true })

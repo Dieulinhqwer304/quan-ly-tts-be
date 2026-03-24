@@ -4,8 +4,10 @@ import { RecruitmentPlan } from './entities/recruitment-plan.entity';
 import { JobPosition } from './entities/job-position.entity';
 import { Candidate } from './entities/candidate.entity';
 import { Interview } from './entities/interview.entity';
-import { Role } from '../auth/entities/role.entity';
 import { Approval } from '../system/entities/approval.entity';
+
+// UNUSED ENTITY:
+// import { Role } from '../auth/entities/role.entity';
 
 import { RecruitmentPlanController } from './controllers/recruitment-plan.controller';
 import { JobPositionController } from './controllers/job-position.controller';
@@ -26,7 +28,15 @@ import { forwardRef } from '@nestjs/common';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([RecruitmentPlan, JobPosition, Candidate, Interview, Role, Approval]),
+    TypeOrmModule.forFeature([
+      RecruitmentPlan,
+      JobPosition,
+      Candidate,
+      Interview,
+      Approval,
+      // UNUSED ENTITY:
+      // Role,
+    ]),
     forwardRef(() => AuthModule),
     forwardRef(() => TrainingModule),
     SystemModule,

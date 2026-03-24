@@ -4,6 +4,9 @@ import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Notification } from '../entities/notification.entity';
 
+// UNUSED SERVICE:
+// No controller or module currently consumes this service after Notification was removed from runtime registration.
+
 @Injectable()
 export class NotificationService extends BaseService<Notification> {
   constructor(

@@ -2,6 +2,10 @@ import { Entity, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { EmailTemplate } from './email-template.entity';
 
+// UNUSED ENTITY:
+// Not referenced by services/controllers/repositories or reverse relations.
+// Kept in source for reference, but removed from active TypeORM module registration.
+
 @Entity('email_logs')
 export class EmailLog extends BaseEntity {
   @ManyToOne(() => EmailTemplate, { nullable: true })
