@@ -82,6 +82,11 @@ export class SendDirectMailDto {
   @IsNotEmpty()
   subject: string;
 
+  @ApiPropertyOptional({ example: 'interview' })
+  @IsOptional()
+  @IsString()
+  mailType?: string;
+
   @ApiProperty({ type: [DirectMailRecipientDto] })
   @IsArray()
   @ArrayMinSize(1)

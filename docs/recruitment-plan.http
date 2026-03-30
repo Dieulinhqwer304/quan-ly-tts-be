@@ -35,3 +35,40 @@ Authorization: Bearer {{TOKEN}}
 ### Delete plan (protected)
 DELETE http://localhost:3001/recruitment-plans/{{id}}
 Authorization: Bearer {{TOKEN}}
+
+### Create plan with optional positions (protected)
+POST http://localhost:3001/recruitment-plans
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Ke hoach quy 1/2026",
+  "batch": "Q1-2026",
+  "department": "Engineering",
+  "description": "Tuyen them thuc tap sinh",
+  "startDate": "2026-01-01",
+  "endDate": "2026-03-31",
+  "positions": [
+    {
+      "title": "Frontend Intern",
+      "department": "Engineering",
+      "requiredQuantity": 2,
+      "description": "Build landing pages",
+      "requirements": "React, TypeScript",
+      "benefits": "Laptop, mentor support",
+      "location": "Ho Chi Minh",
+      "salaryRange": "5-7M",
+      "deadline": "2026-04-20"
+    }
+  ]
+}
+
+### Update plan and explicitly clear positions (protected)
+PATCH http://localhost:3001/recruitment-plans/{{id}}
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "description": "Cap nhat ke hoach",
+  "positions": []
+}

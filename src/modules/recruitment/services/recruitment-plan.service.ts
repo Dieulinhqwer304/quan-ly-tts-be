@@ -8,10 +8,29 @@ import { Approval } from '../../system/entities/approval.entity';
 import { JobPosition } from '../entities/job-position.entity';
 
 type RecruitmentPlanExtraPayload = {
-  positions?: Array<Record<string, unknown>>;
-  jobPositions?: Array<Record<string, unknown>>;
+  positions?: any[];
+  jobPositions?: any[];
   priority?: 'High' | 'Normal' | 'Low';
   hr?: string;
+};
+
+type RecruitmentPlanPositionSnapshot = {
+  title: string;
+  department?: string;
+  count: number;
+  requiredQuantity: number;
+  description?: string;
+  requirements?: string;
+  benefits?: string;
+  location?: string;
+  salaryRange?: string;
+  deadline?: string;
+  level?: string;
+};
+
+type ExtractedPositionsPayload = {
+  rawPositions: Array<Record<string, unknown>>;
+  provided: boolean;
 };
 
 @Injectable()
@@ -38,7 +57,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     const raw = await this.jobPositionRepository
       .createQueryBuilder('job')
       .withDeleted()
-      .select("COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)", 'maxCode')
+      .select('COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)', 'maxCode')
       .where("job.code ~ '^JOB-[0-9]+$'")
       .getRawOne<{ maxCode: string }>();
 
@@ -62,26 +81,141 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     return code === '23505' && constraint === RecruitmentPlanService.JOB_CODE_UNIQUE_CONSTRAINT;
   }
 
-  private normalizePositions(raw: Array<Record<string, unknown>> = []) {
+  private trimOptionalString(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+      return undefined;
+    }
+
+    const trimmed = value.trim();
+    return trimmed || undefined;
+  }
+
+  private normalizeDateValue(value: unknown): string | undefined {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return value.toISOString().slice(0, 10);
+    }
+
+    if (typeof value !== 'string') {
+      return undefined;
+    }
+
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return undefined;
+    }
+
+    const parsedDate = new Date(trimmed);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return undefined;
+    }
+
+    return parsedDate.toISOString().slice(0, 10);
+  }
+
+  private toDateValue(value?: string): Date | undefined {
+    if (!value) {
+      return undefined;
+    }
+
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return undefined;
+    }
+
+    return parsedDate;
+  }
+
+  private extractPositionsPayload(
+    payload?: DeepPartial<RecruitmentPlan> & RecruitmentPlanExtraPayload,
+  ): ExtractedPositionsPayload {
+    if (!payload) {
+      return { rawPositions: [], provided: false };
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'positions')) {
+      return {
+        rawPositions: Array.isArray(payload.positions) ? (payload.positions as Array<Record<string, unknown>>) : [],
+        provided: true,
+      };
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'jobPositions')) {
+      return {
+        rawPositions: Array.isArray(payload.jobPositions)
+          ? (payload.jobPositions as Array<Record<string, unknown>>)
+          : [],
+        provided: true,
+      };
+    }
+
+    return { rawPositions: [], provided: false };
+  }
+
+  private extractPositionsFromApprovalDetails(details: Record<string, unknown>): Array<Record<string, unknown>> {
+    if (Array.isArray(details.positions)) {
+      return details.positions as Array<Record<string, unknown>>;
+    }
+
+    if (Array.isArray(details.jobPositions)) {
+      return details.jobPositions as Array<Record<string, unknown>>;
+    }
+
+    return [];
+  }
+
+  private normalizePositions(raw: Array<Record<string, unknown>> = []): RecruitmentPlanPositionSnapshot[] {
     return raw
       .map((item) => {
-        const title = typeof item.title === 'string' ? item.title.trim() : '';
-        const department = typeof item.department === 'string' ? item.department.trim() : '';
-
-        const rawCount = item.count ?? item.requiredQuantity;
+        const title = this.trimOptionalString(item.title) || '';
+        const department = this.trimOptionalString(item.department);
+        const rawCount = item.count ?? item.requiredQuantity ?? item.targetCount;
         const countNumber = typeof rawCount === 'number' ? rawCount : Number(rawCount);
         const count = Number.isFinite(countNumber) ? Math.max(0, countNumber) : 0;
 
-        const requirements = typeof item.requirements === 'string' ? item.requirements : undefined;
-        const level = typeof item.level === 'string' ? item.level : undefined;
+        const description = this.trimOptionalString(item.description);
+        const requirements = this.trimOptionalString(item.requirements);
+        const benefits = this.trimOptionalString(item.benefits);
+        const location = this.trimOptionalString(item.location);
+        const salaryRange = this.trimOptionalString(item.salaryRange ?? item.salary);
+        const deadline = this.normalizeDateValue(item.deadline);
+        const level = this.trimOptionalString(item.level);
 
-        return { title, department, count, requirements, level };
+        return {
+          title,
+          department,
+          count,
+          requiredQuantity: count,
+          description,
+          requirements,
+          benefits,
+          location,
+          salaryRange,
+          deadline,
+          level,
+        };
       })
       .filter((item) => item.title && item.count > 0);
   }
 
-  private async getPlannedPositionsFromLatestApproval(planId: string) {
-    const latestApproval = await this.approvalRepository.findOne({
+  private mapJobPositionToSnapshot(job: JobPosition): RecruitmentPlanPositionSnapshot {
+    const count = job.requiredQuantity || 0;
+
+    return {
+      title: job.title,
+      department: job.department,
+      count,
+      requiredQuantity: count,
+      description: job.description || undefined,
+      requirements: job.requirements || undefined,
+      benefits: job.benefits || undefined,
+      location: job.location || undefined,
+      salaryRange: job.salaryRange || undefined,
+      deadline: this.normalizeDateValue(job.deadline),
+    };
+  }
+
+  private async getLatestRecruitmentApproval(planId: string): Promise<Approval | null> {
+    return this.approvalRepository.findOne({
       where: {
         type: 'Recruitment',
         entityId: planId,
@@ -90,14 +224,28 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
         createdAt: 'DESC',
       },
     });
+  }
+
+  private async getPlannedPositionsFromLatestApproval(planId: string): Promise<RecruitmentPlanPositionSnapshot[]> {
+    const latestApproval = await this.getLatestRecruitmentApproval(planId);
 
     const rawDetails =
       typeof latestApproval?.details === 'object' && latestApproval.details !== null
         ? (latestApproval.details as Record<string, unknown>)
         : {};
 
-    const rawPositions = Array.isArray(rawDetails.positions) ? (rawDetails.positions as Array<Record<string, unknown>>) : [];
-    return this.normalizePositions(rawPositions);
+    return this.normalizePositions(this.extractPositionsFromApprovalDetails(rawDetails));
+  }
+
+  async getPositionsForPlan(
+    planId: string,
+    jobPositions: JobPosition[] = [],
+  ): Promise<RecruitmentPlanPositionSnapshot[]> {
+    if (jobPositions.length > 0) {
+      return jobPositions.map((job) => this.mapJobPositionToSnapshot(job));
+    }
+
+    return this.getPlannedPositionsFromLatestApproval(planId);
   }
 
   private async generateJobCodes(amount: number): Promise<string[]> {
@@ -124,9 +272,9 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
       return;
     }
 
-    const rawPositions = payload?.positions || payload?.jobPositions || [];
+    const { rawPositions, provided } = this.extractPositionsPayload(payload);
     let normalizedPositions = this.normalizePositions(rawPositions);
-    if (normalizedPositions.length === 0) {
+    if (!provided && normalizedPositions.length === 0) {
       normalizedPositions = await this.getPlannedPositionsFromLatestApproval(plan.id);
     }
     if (normalizedPositions.length === 0) return;
@@ -140,8 +288,12 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
         recruitmentPlanId: plan.id,
         department: item.department || plan.department,
         requiredQuantity: item.count,
-        description: plan.description,
+        description: item.description || plan.description,
         requirements: item.requirements,
+        benefits: item.benefits,
+        location: item.location,
+        salaryRange: item.salaryRange,
+        deadline: this.toDateValue(item.deadline),
       }));
 
       try {
@@ -164,29 +316,15 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     plan: RecruitmentPlan,
     payload?: DeepPartial<RecruitmentPlan> & RecruitmentPlanExtraPayload,
   ) {
-    const latestApproval = await this.approvalRepository.findOne({
-      where: {
-        type: 'Recruitment',
-        entityId: plan.id,
-      },
-      order: {
-        createdAt: 'DESC',
-      },
-    });
-
-    const rawPositions = payload?.positions || payload?.jobPositions || [];
+    const latestApproval = await this.getLatestRecruitmentApproval(plan.id);
+    const { rawPositions, provided } = this.extractPositionsPayload(payload);
     const incomingPositions = this.normalizePositions(rawPositions);
     const existingDetails =
       typeof latestApproval?.details === 'object' && latestApproval.details !== null
         ? (latestApproval.details as Record<string, unknown>)
         : {};
-    const preservedRawPositions = Array.isArray(existingDetails.positions)
-      ? (existingDetails.positions as Array<Record<string, unknown>>)
-      : Array.isArray(existingDetails.jobPositions)
-        ? (existingDetails.jobPositions as Array<Record<string, unknown>>)
-        : [];
-    const positions =
-      incomingPositions.length > 0 ? incomingPositions : this.normalizePositions(preservedRawPositions);
+    const preservedRawPositions = this.extractPositionsFromApprovalDetails(existingDetails);
+    const positions = provided ? incomingPositions : this.normalizePositions(preservedRawPositions);
     const totalPositions = positions.reduce((sum, item) => sum + item.count, 0);
 
     const priority =

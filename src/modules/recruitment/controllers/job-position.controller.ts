@@ -14,6 +14,31 @@ export class JobPositionController {
     private readonly recruitmentPlanService: RecruitmentPlanService,
   ) {}
 
+  private mapJobResponse(job: any) {
+    return {
+      ...job,
+      campaign: job.recruitmentPlan?.name || 'N/A',
+      campaignId: job.recruitmentPlan?.id,
+      recruitmentPlanName: job.recruitmentPlan?.name || 'N/A',
+      recruitmentPlanId: job.recruitmentPlan?.id,
+      planName: job.recruitmentPlan?.name || 'N/A',
+      planId: job.recruitmentPlan?.id,
+      required: job.requiredQuantity || 0,
+      filled: job.filledQuantity || 0,
+      salary: job.salaryRange || 'Thoa thuan',
+      location: job.location || 'Ha Noi / TP.HCM',
+      postedDate: job.postedDate ? new Date(job.postedDate).toLocaleDateString('vi-VN') : 'Moi dang',
+      status:
+        job.status === 'open'
+          ? 'Open'
+          : job.status === 'closed'
+            ? 'Closed'
+            : job.status === 'draft'
+              ? 'Draft'
+              : 'On Hold',
+    };
+  }
+
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
@@ -26,6 +51,7 @@ export class JobPositionController {
   @ApiOperation({ summary: 'Lấy danh sách tin tuyển dụng (Công khai)' })
   async findAll(@Query() query: any) {
     const { status, q, department, public: publicMode } = query;
+    const recruitmentPlanId = query.recruitmentPlanId || query.planId || query.campaignId;
     const where: any = [];
 
     // Convert status from frontend "Open" to backend "open"
@@ -44,6 +70,12 @@ export class JobPositionController {
       baseCondition.status = dbStatus;
     }
     if (department) baseCondition.department = department;
+    if (recruitmentPlanId) {
+      baseCondition.recruitmentPlan = {
+        ...(baseCondition.recruitmentPlan || {}),
+        id: recruitmentPlanId,
+      };
+    }
 
     if (q) {
       const ILike = (await import('typeorm')).ILike;
@@ -58,6 +90,14 @@ export class JobPositionController {
       relations: ['recruitmentPlan'],
       order: { createdAt: 'DESC' },
     });
+
+    return {
+      hits: data.map((job) => this.mapJobResponse(job)),
+      pagination: {
+        totalRows: data.length,
+        totalPages: 1,
+      },
+    };
 
     return {
       hits: data.map((job) => ({
@@ -91,12 +131,11 @@ export class JobPositionController {
     const job = await this.service.findOne(id, { relations: ['recruitmentPlan'] });
     const isPublicMode = String(publicMode || '').toLowerCase() === 'true' || String(publicMode || '') === '1';
 
-    if (
-      isPublicMode &&
-      (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE)
-    ) {
+    if (isPublicMode && (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE)) {
       throw new NotFoundException('Job not found');
     }
+
+    return this.mapJobResponse(job);
 
     return {
       ...job,

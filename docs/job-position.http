@@ -14,11 +14,18 @@ Authorization: Bearer {{TOKEN}}
   "recruitmentPlanId": "<plan-id>",
   "description": "Develop and maintain APIs",
   "requirements": "Node.js, NestJS",
+  "benefits": "Laptop, mentor support, parking",
+  "location": "Ho Chi Minh",
+  "salaryRange": "5-7M",
+  "deadline": "2026-04-20",
   "targetCount": 5
 }
 
 ### Get all job positions (public)
 GET http://localhost:3001/job-positions
+
+### Get all job positions by recruitment plan (public)
+GET http://localhost:3001/job-positions?recruitmentPlanId=<plan-id>
 
 ### Get job position by ID (public)
 GET http://localhost:3001/job-positions/{{id}}

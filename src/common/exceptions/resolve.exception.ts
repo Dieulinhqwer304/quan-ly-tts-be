@@ -50,12 +50,31 @@ export class ResolveExceptionFilter implements ExceptionFilter {
 
     let message: string;
     let errorCode: ErrorCode;
+    let details: unknown;
 
     if (exception instanceof ErrorException) {
       message = exception.message;
       errorCode = exception.errorCode;
     } else if (exception instanceof HttpException) {
-      message = 'An error occurred';
+      const responseBody = exception.getResponse();
+      const responseMessage =
+        typeof responseBody === 'string'
+          ? responseBody
+          : typeof responseBody === 'object' && responseBody !== null
+            ? (responseBody as { message?: unknown }).message
+            : undefined;
+
+      if (Array.isArray(responseMessage)) {
+        message = responseMessage.join('; ');
+        details = responseMessage;
+      } else if (typeof responseMessage === 'string' && responseMessage.trim()) {
+        message = responseMessage;
+      } else if (typeof exception.message === 'string' && exception.message.trim()) {
+        message = exception.message;
+      } else {
+        message = 'An error occurred';
+      }
+
       errorCode = this.getErrorCodeFromHttpException(exception);
     } else {
       message = 'Internal server error';
@@ -67,6 +86,7 @@ export class ResolveExceptionFilter implements ExceptionFilter {
       path: request.url,
       message: message,
       errorCode: errorCode,
+      details,
       stack: exception instanceof Error ? exception.stack : undefined,
     });
   }

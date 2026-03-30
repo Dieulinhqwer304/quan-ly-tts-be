@@ -5,6 +5,7 @@ import { BaseService } from '../../common/services/base.service';
 import { User } from './entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { RoleName, UserStatus } from '../../common/constants/roles.enum';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService extends BaseService<User> {
@@ -58,7 +59,7 @@ export class UsersService extends BaseService<User> {
   async findByEmail(email: string) {
     return await this.userRepository.findOne({
       where: { email },
-      select: ['id', 'email', 'fullName', 'passwordHash', 'status', 'role'],
+      select: ['id', 'email', 'fullName', 'passwordHash', 'status', 'role', 'avatarUrl'],
     });
   }
 
@@ -89,6 +90,32 @@ export class UsersService extends BaseService<User> {
     await this.userRepository.update(id, { lastLoginAt: new Date() });
   }
 
+  async updateProfile(id: string, data: UpdateProfileDto): Promise<User> {
+    const patch: any = {};
+
+    if (typeof data.fullName === 'string') {
+      const fullName = data.fullName.trim();
+      if (!fullName) {
+        throw new BadRequestException('Ho va ten khong duoc de trong');
+      }
+
+      patch.fullName = fullName;
+    }
+
+    if (typeof data.phone === 'string') {
+      const phone = data.phone.trim();
+      patch.phone = phone || null;
+    }
+
+    if (typeof data.avatarUrl === 'string') {
+      const avatarUrl = data.avatarUrl.trim();
+      patch.avatarUrl = avatarUrl || null;
+    }
+
+    const updatedUser = await super.update(id, patch);
+    return updatedUser;
+  }
+
   async ensureFixedSuperAdminAccount() {
     const fixed = UsersService.FIXED_SUPER_ADMIN;
     const existing = await this.userRepository.findOne({
@@ -106,11 +133,7 @@ export class UsersService extends BaseService<User> {
       return;
     }
 
-    if (
-      existing.fullName !== fixed.fullName ||
-      existing.role !== fixed.role ||
-      existing.status !== UserStatus.ACTIVE
-    ) {
+    if (existing.fullName !== fixed.fullName || existing.role !== fixed.role || existing.status !== UserStatus.ACTIVE) {
       await this.userRepository.update(existing.id, {
         fullName: fixed.fullName,
         role: fixed.role,

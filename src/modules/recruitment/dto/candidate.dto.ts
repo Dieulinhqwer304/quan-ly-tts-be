@@ -1,5 +1,6 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsEmail, IsArray, IsUUID, IsNumber } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, IsEmail, IsArray, IsUUID, IsNumber, Matches } from 'class-validator';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { CandidateStatus } from '../../../common/constants/status.enum';
 
 export class CreateCandidateDto {
@@ -12,10 +13,12 @@ export class CreateCandidateDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ example: '0912345678' })
   @IsString()
-  @IsOptional()
-  phone?: string;
+  @IsNotEmpty()
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\D/g, '').trim() : value))
+  @Matches(/^\d{10}$/, { message: 'So dien thoai phai gom dung 10 chu so' })
+  phone: string;
 
   @ApiProperty({ required: false })
   @IsString()
@@ -34,17 +37,7 @@ export class CreateCandidateDto {
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
-  education?: string;
-
-  @ApiProperty({ required: false })
-  @IsString()
-  @IsOptional()
   experience?: string;
-
-  @ApiProperty({ required: false })
-  @IsString()
-  @IsOptional()
-  coverLetter?: string;
 
   @ApiProperty({ required: false })
   @IsArray()
@@ -52,7 +45,7 @@ export class CreateCandidateDto {
   skills?: string[];
 }
 
-export class UpdateCandidateDto extends CreateCandidateDto {
+export class UpdateCandidateDto extends PartialType(CreateCandidateDto) {
   @ApiProperty({ enum: CandidateStatus, required: false })
   @IsEnum(CandidateStatus)
   @IsOptional()

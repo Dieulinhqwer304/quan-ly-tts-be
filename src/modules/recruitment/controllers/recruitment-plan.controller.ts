@@ -11,6 +11,16 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 export class RecruitmentPlanController {
   constructor(private readonly service: RecruitmentPlanService) {}
 
+  private async mapPlanResponse(plan: any) {
+    const positions = await this.service.getPositionsForPlan(plan.id, plan.jobPositions || []);
+
+    return {
+      ...plan,
+      positions,
+      candidates: plan.jobPositions?.reduce((acc: number, job: any) => acc + (job.filledQuantity || 0), 0) || 0,
+    };
+  }
+
   @Post()
   @ApiOperation({ summary: 'Tạo kế hoạch tuyển dụng mới' })
   create(@Body() dto: CreateRecruitmentPlanDto) {
@@ -21,11 +31,10 @@ export class RecruitmentPlanController {
   async findAll() {
     await this.service.backfillActivePlansMissingJobPositions();
     const data = await this.service.findAll({ relations: ['jobPositions'] });
+    const hits = await Promise.all(data.map((plan) => this.mapPlanResponse(plan)));
+
     return {
-      hits: data.map((plan) => ({
-        ...plan,
-        candidates: plan.jobPositions?.reduce((acc, job) => acc + (job.filledQuantity || 0), 0) || 0,
-      })),
+      hits,
       pagination: {
         totalRows: data.length,
         totalPages: 1,
@@ -35,8 +44,9 @@ export class RecruitmentPlanController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết kế hoạch' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['jobPositions'] });
+  async findOne(@Param('id') id: string) {
+    const plan = await this.service.findOne(id, { relations: ['jobPositions'] });
+    return this.mapPlanResponse(plan);
   }
 
   @Patch(':id')

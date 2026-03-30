@@ -5,19 +5,59 @@ import { CreateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
+import { StorageService } from '../../../common/storage/storage.service';
+import { getCandidateAvatarSource, stripDeprecatedCandidateFields } from '../../recruitment/utils/candidate-response.util';
 
 @ApiTags('Training - Interns')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('interns')
 export class InternController {
-  constructor(private readonly service: InternService) {}
+  constructor(
+    private readonly service: InternService,
+    private readonly storageService: StorageService,
+  ) {}
+
+  private async mapUserAvatar<T extends { avatarUrl?: string | null } | null | undefined>(user: T): Promise<T> {
+    if (!user) {
+      return user;
+    }
+
+    return {
+      ...user,
+      avatarUrl: await this.storageService.resolveFileUrl(user.avatarUrl),
+    } as T;
+  }
+
+  private async mapInternResponse<T extends { user?: any; mentor?: any; candidate?: any }>(intern: T): Promise<T> {
+    const mappedUser = await this.mapUserAvatar(intern.user);
+    const mappedMentor = await this.mapUserAvatar(intern.mentor);
+
+    const mappedCandidate = intern.candidate
+      ? stripDeprecatedCandidateFields({
+          ...intern.candidate,
+          avatarUrl: await this.storageService.resolveFileUrl(getCandidateAvatarSource(intern.candidate)),
+          resumeUrl: await this.storageService.resolveFileUrl(intern.candidate.resumeUrl),
+          user: await this.mapUserAvatar(intern.candidate.user),
+        })
+      : intern.candidate;
+
+    return {
+      ...intern,
+      user: mappedUser,
+      mentor: mappedMentor,
+      candidate: mappedCandidate,
+    };
+  }
 
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin cá nhân của TTS đang đăng nhập' })
   async getMe(@CurrentUser() user: any) {
     const intern = await this.service.findByUserId(user.id);
-    return this.service.findOne(intern.id, { relations: ['user', 'mentor', 'candidate', 'tasks', 'reports'] });
+    const fullIntern = await this.service.findOne(intern.id, {
+      relations: ['user', 'mentor', 'candidate', 'candidate.user', 'tasks', 'reports'],
+    });
+    return this.mapInternResponse(fullIntern);
   }
 
   @Get('me/progress')
@@ -52,14 +92,17 @@ export class InternController {
 
     const data = await this.service.findAll({
       where: isMentor ? { mentorId: user.id } : undefined,
-      relations: ['user', 'mentor', 'candidate', 'evaluations', 'progress', 'progress.learningPath'],
+      relations: ['user', 'mentor', 'candidate', 'candidate.user', 'evaluations', 'progress', 'progress.learningPath'],
     });
+    const mappedInterns = await Promise.all(data.map((intern) => this.mapInternResponse(intern)));
     return {
-      hits: data.map((intern) => ({
+      hits: mappedInterns.map((intern) => ({
         ...intern,
         name: intern.user?.fullName, // UI expects 'name'
         fullName: intern.user?.fullName,
         email: intern.user?.email,
+        avatarUrl: intern.user?.avatarUrl || intern.candidate?.avatarUrl || null,
+        avatar: intern.user?.avatarUrl || intern.candidate?.avatarUrl || null,
         mentorName: intern.mentor?.fullName || 'N/A',
         status: intern.status.charAt(0).toUpperCase() + intern.status.slice(1), // active -> Active
         learningPathId: intern.progress?.[0]?.learningPathId,
@@ -76,16 +119,17 @@ export class InternController {
   @ApiOperation({ summary: 'Lấy chi tiết thực tập sinh' })
   async findOne(@Param('id') id: string) {
     try {
-      return await this.service.findOne(id, {
-        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
+      const intern = await this.service.findOne(id, {
+        relations: ['user', 'mentor', 'candidate', 'candidate.user', 'tasks', 'reports', 'progress', 'progress.learningPath'],
       });
+      return this.mapInternResponse(intern);
     } catch (e) {
       // Nếu không tìm thấy bằng ID, thử tìm bằng code
       const intern = await this.service.findAll({
         where: { code: id },
-        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
+        relations: ['user', 'mentor', 'candidate', 'candidate.user', 'tasks', 'reports', 'progress', 'progress.learningPath'],
       });
-      if (intern.length > 0) return intern[0];
+      if (intern.length > 0) return this.mapInternResponse(intern[0]);
       throw e;
     }
   }

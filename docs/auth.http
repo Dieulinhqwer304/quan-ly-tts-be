@@ -29,3 +29,25 @@ Authorization: Bearer {{TOKEN}}
 ### Get current profile (protected)
 GET http://localhost:3001/auth/profile
 Authorization: Bearer {{TOKEN}}
+
+### Update current profile (protected)
+PATCH http://localhost:3001/auth/profile
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "fullName": "Nguyen Van A",
+  "phone": "0901234567"
+}
+
+### Update current avatar from local file (protected)
+PATCH http://localhost:3001/auth/profile/avatar
+Content-Type: multipart/form-data; boundary=Boundary
+Authorization: Bearer {{TOKEN}}
+
+--Boundary
+Content-Disposition: form-data; name="avatar"; filename="avatar.png"
+Content-Type: image/png
+
+< ./avatar.png
+--Boundary--

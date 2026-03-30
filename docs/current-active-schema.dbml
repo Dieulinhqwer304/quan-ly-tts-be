@@ -1,0 +1,363 @@
+// Active schema generated from current TypeORM entities on 2026-03-25
+// This file follows code, not the older erd.dbml.
+
+Table users {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  full_name varchar
+  email varchar [unique]
+  password_hash varchar
+  phone varchar
+  avatar_url varchar
+  status varchar [note: 'enum: active, inactive, suspended']
+  email_verified boolean [default: false]
+  email_verified_at timestamp
+  last_login_at timestamp
+  role varchar [note: 'enum: super_admin, admin, hr, mentor, director, intern']
+}
+
+Table recruitment_plans {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  name varchar
+  batch varchar
+  department varchar
+  description text
+  start_date date
+  end_date date
+  status varchar [default: 'draft', note: 'enum: draft, pending_approval, active, on_hold, closed, rejected']
+  approved_by uuid
+  approved_at timestamp
+  rejection_reason text
+}
+
+Table job_positions {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  code varchar [unique]
+  title varchar
+  recruitment_plan_id uuid
+  department varchar
+  required_quantity int
+  filled_quantity int [default: 0]
+  description text
+  requirements text
+  benefits text
+  location varchar
+  salary_range varchar
+  posted_date date
+  deadline date
+  status varchar [default: 'draft', note: 'enum: draft, open, closed, unpublished']
+}
+
+Table candidates {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  user_id uuid
+  full_name varchar
+  email varchar
+  phone varchar
+  location varchar
+  avatar_url varchar
+  education text
+  experience text
+  skills text [note: 'TypeORM simple-array']
+  resume_url varchar
+  cover_letter text
+  applied_for_job_id uuid
+  applied_date date [default: `CURRENT_DATE`]
+  status varchar [default: 'pending_review', note: 'candidate pipeline status']
+  match_score int
+  rejection_reason text
+}
+
+Table interviews {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  candidate_id uuid
+  job_id uuid
+  interview_date date
+  interview_time time
+  duration_minutes int [default: 45]
+  format varchar
+  location text
+  interviewer_id uuid
+  status varchar [default: 'scheduled', note: 'enum: scheduled, completed, cancelled, rescheduled']
+  result varchar
+  notes text
+  feedback text
+}
+
+Table approvals {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  type varchar [note: 'Conversion or Recruitment']
+  entityId varchar [note: 'generic business reference, no FK']
+  name varchar
+  title varchar
+  currentRole varchar
+  proposedRole varchar
+  mentor varchar
+  score float
+  salary decimal
+  budget decimal
+  department varchar
+  hr varchar
+  priority varchar [default: 'Normal']
+  status varchar [default: 'Pending']
+  notes text
+  details json
+}
+
+Table interns {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  user_id uuid
+  code varchar [unique]
+  candidate_id uuid
+  track varchar
+  mentor_id uuid
+  department varchar
+  start_date date
+  end_date date
+  currentStage varchar [default: 'stage1', note: 'enum: stage1, stage2, final_review, completed']
+  overall_progress int [default: 0]
+  status varchar [default: 'active', note: 'enum: active, on_hold, completed, terminated']
+}
+
+Table learning_paths {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  track varchar [unique]
+  title varchar
+  description text
+  is_active boolean [default: true]
+}
+
+Table modules {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  learning_path_id uuid
+  title varchar
+  description text
+  order_index int
+  status varchar [default: 'ready']
+  passing_score int [default: 80]
+  is_required boolean [default: true]
+}
+
+Table module_contents {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  module_id uuid
+  type varchar
+  title varchar
+  content_url varchar
+  metadata jsonb
+  order_index int
+}
+
+Table quizzes {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  module_id uuid
+  learning_path_id uuid
+  title varchar
+  description text
+  type varchar [default: 'module']
+  passing_score int [default: 80]
+  time_limit_minutes int
+  total_questions int
+}
+
+Table quiz_questions {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  quiz_id uuid
+  question_text text
+  question_type varchar [default: 'multiple_choice']
+  options jsonb
+  correct_answer varchar
+  points int [default: 1]
+  order_index int
+}
+
+Table quiz_attempts {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  quiz_id uuid
+  intern_id uuid
+  started_at timestamp
+  submitted_at timestamp
+  score int
+  total_points int
+  status varchar [default: 'in_progress']
+  answers jsonb
+}
+
+Table intern_progress {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  intern_id uuid
+  learning_path_id uuid
+  current_module_id uuid
+  modules_completed text [note: 'TypeORM simple-array']
+  overall_progress int [default: 0]
+
+  indexes {
+    (intern_id, learning_path_id) [unique]
+  }
+}
+
+Table tasks {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  code varchar [unique]
+  title varchar
+  description text
+  intern_id uuid
+  mentor_id uuid
+  priority varchar [default: 'medium']
+  due_date date
+  status varchar [default: 'to_do']
+  attachments text [note: 'TypeORM simple-array']
+  revision_request text
+  completed_at timestamp
+}
+
+Table task_comments {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  task_id uuid
+  user_id uuid
+  comment text
+  attachments text [note: 'TypeORM simple-array']
+}
+
+Table evaluations {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  intern_id uuid
+  mentor_id uuid
+  type varchar
+  evaluation_date date [default: `CURRENT_DATE`]
+  technical_score int
+  attitude_score int
+  teamwork_score int
+  progress_score int
+  overall_score int
+  strengths text
+  weaknesses text
+  feedback text
+  decision varchar
+  decision_reason text
+  status varchar [default: 'completed']
+}
+
+Table reports {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  intern_id uuid
+  type varchar
+  period varchar
+  title varchar
+  content text
+  challenges text
+  next_plan text
+  submitted_at timestamp [default: `CURRENT_TIMESTAMP`]
+  status varchar [default: 'pending', note: 'enum: pending, approved, rejected']
+  score int
+  feedback text
+  reviewed_by uuid
+  reviewed_at timestamp
+}
+
+Table email_templates {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  code varchar [unique]
+  name varchar
+  subject varchar
+  body text
+  variables jsonb
+}
+
+Table system_settings {
+  id uuid [pk]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+  key varchar [unique]
+  value text
+  data_type varchar [default: 'string']
+  description text
+  updated_by uuid
+}
+
+Ref: recruitment_plans.approved_by > users.id
+Ref: job_positions.recruitment_plan_id > recruitment_plans.id
+Ref: candidates.user_id > users.id
+Ref: candidates.applied_for_job_id > job_positions.id
+Ref: interviews.candidate_id > candidates.id
+Ref: interviews.job_id > job_positions.id
+Ref: interviews.interviewer_id > users.id
+Ref: interns.user_id > users.id
+Ref: interns.candidate_id > candidates.id
+Ref: interns.mentor_id > users.id
+Ref: modules.learning_path_id > learning_paths.id
+Ref: module_contents.module_id > modules.id
+Ref: quizzes.module_id > modules.id
+Ref: quizzes.learning_path_id > learning_paths.id
+Ref: quiz_questions.quiz_id > quizzes.id
+Ref: quiz_attempts.quiz_id > quizzes.id
+Ref: quiz_attempts.intern_id > interns.id
+Ref: intern_progress.intern_id > interns.id
+Ref: intern_progress.learning_path_id > learning_paths.id
+Ref: intern_progress.current_module_id > modules.id
+Ref: tasks.intern_id > interns.id
+Ref: tasks.mentor_id > users.id
+Ref: task_comments.task_id > tasks.id
+Ref: task_comments.user_id > users.id
+Ref: evaluations.intern_id > interns.id
+Ref: evaluations.mentor_id > users.id
+Ref: reports.intern_id > interns.id
+Ref: reports.reviewed_by > users.id
+Ref: system_settings.updated_by > users.id

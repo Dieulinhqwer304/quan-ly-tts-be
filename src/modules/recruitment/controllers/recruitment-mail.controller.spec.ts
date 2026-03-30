@@ -110,6 +110,48 @@ describe('RecruitmentMailController', () => {
     expect(batchMailService.sendDirectBatchEmail).not.toHaveBeenCalled();
   });
 
+  it('requires interview date and time for interview invitation emails', async () => {
+    await request(app.getHttpServer())
+      .post('/recruitment/mail/send')
+      .set('x-test-role', 'hr')
+      .send({
+        subject: 'Thu moi phong van',
+        mailType: 'interview',
+        recipients: [
+          {
+            email: 'test@example.com',
+            fullName: 'Mail Test',
+            htmlBody: '<p>Ngay: {Interview_Date}</p><p>Gio: {Interview_Time}</p>',
+          },
+        ],
+      })
+      .expect(400);
+
+    expect(batchMailService.sendDirectBatchEmail).not.toHaveBeenCalled();
+  });
+
+  it('rejects interview invitation dates in the past', async () => {
+    await request(app.getHttpServer())
+      .post('/recruitment/mail/send')
+      .set('x-test-role', 'hr')
+      .send({
+        subject: 'Thu moi phong van',
+        mailType: 'interview',
+        recipients: [
+          {
+            email: 'test@example.com',
+            fullName: 'Mail Test',
+            htmlBody: '<p>Ngay: {Interview_Date}</p><p>Gio: {Interview_Time}</p>',
+            interviewDate: '01/01/2020',
+            interviewTime: '08:00',
+          },
+        ],
+      })
+      .expect(400);
+
+    expect(batchMailService.sendDirectBatchEmail).not.toHaveBeenCalled();
+  });
+
   it('accepts a valid HR direct mail request', async () => {
     batchMailService.sendDirectBatchEmail.mockResolvedValue({
       total: 1,

@@ -41,6 +41,18 @@ export class StorageService implements OnModuleInit {
     return await this.minioClient.presignedGetObject(this.bucketName, fileName, 24 * 60 * 60); // 24 hours
   }
 
+  async resolveFileUrl(fileName?: string | null): Promise<string | null | undefined> {
+    if (!fileName) {
+      return fileName;
+    }
+
+    if (/^https?:\/\//i.test(fileName)) {
+      return fileName;
+    }
+
+    return this.getFileUrl(fileName);
+  }
+
   async deleteFile(fileName: string) {
     await this.minioClient.removeObject(this.bucketName, fileName);
   }

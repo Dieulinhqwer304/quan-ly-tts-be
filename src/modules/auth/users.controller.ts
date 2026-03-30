@@ -3,13 +3,27 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
+import { StorageService } from '../../common/storage/storage.service';
 
 @ApiTags('System - Users')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('users')
 export class UsersController {
-  constructor(private readonly service: UsersService) {}
+  constructor(
+    private readonly service: UsersService,
+    private readonly storageService: StorageService,
+  ) {}
+
+  private async mapUserAvatarUrl<T extends { avatarUrl?: string | null }>(user: T): Promise<T & { avatar: string | null | undefined }> {
+    const avatarUrl = await this.storageService.resolveFileUrl(user.avatarUrl);
+
+    return {
+      ...user,
+      avatarUrl,
+      avatar: avatarUrl,
+    };
+  }
 
   @Post()
   @ApiOperation({ summary: 'Tạo mới người dùng' })
@@ -24,8 +38,9 @@ export class UsersController {
   @ApiOperation({ summary: 'Lấy danh sách tất cả người dùng' })
   async findAll() {
     const data = await this.service.findAll();
+    const mappedUsers = await Promise.all(data.map((user) => this.mapUserAvatarUrl(user)));
     return {
-      hits: data.map((user) => ({
+      hits: mappedUsers.map((user) => ({
         ...user,
         key: user.id, // UI uses 'key'
         name: user.fullName,
@@ -42,14 +57,16 @@ export class UsersController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy thông tin chi tiết một người dùng' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id);
+  async findOne(@Param('id') id: string) {
+    const user = await this.service.findOne(id);
+    return this.mapUserAvatarUrl(user);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật thông tin người dùng' })
-  update(@Param('id') id: string, @Body() data: any) {
-    return this.service.update(id, data);
+  async update(@Param('id') id: string, @Body() data: any) {
+    const user = await this.service.update(id, data);
+    return this.mapUserAvatarUrl(user);
   }
 
   @Delete(':id')

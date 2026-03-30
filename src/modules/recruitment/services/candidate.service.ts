@@ -27,6 +27,11 @@ export class CandidateService extends BaseService<Candidate> {
     super(candidateRepository);
   }
 
+  private sanitizeCandidatePayload(data: Partial<Candidate>): Partial<Candidate> {
+    const { education, coverLetter, ...rest } = data;
+    return rest;
+  }
+
   async findWithFilters(params: {
     q?: string;
     statuses?: string[];
@@ -64,7 +69,8 @@ export class CandidateService extends BaseService<Candidate> {
   }
 
   async create(data: Partial<Candidate>): Promise<Candidate> {
-    const jobId = data.jobId;
+    const sanitizedData = this.sanitizeCandidatePayload(data);
+    const jobId = sanitizedData.jobId;
     if (!jobId) {
       throw new BadRequestException('Job ID is required');
     }
@@ -83,12 +89,16 @@ export class CandidateService extends BaseService<Candidate> {
     }
 
     const candidate = await super.create({
-      ...data,
+      ...sanitizedData,
       appliedDate: new Date(),
       status: CandidateStatus.PENDING_REVIEW,
     } as any);
 
     return candidate;
+  }
+
+  async update(id: string, data: Partial<Candidate>): Promise<Candidate> {
+    return super.update(id, this.sanitizeCandidatePayload(data));
   }
 
   private generateRandomPassword(length = 8): string {

@@ -86,7 +86,12 @@ describe('RecruitmentPlanService', () => {
             title: 'Frontend Intern',
             department: 'Engineering',
             count: 2,
+            description: 'Build recruitment landing pages',
             requirements: 'React',
+            benefits: 'Laptop, mentor support',
+            location: 'Ho Chi Minh',
+            salaryRange: '5-7M',
+            deadline: '2026-04-20',
           },
         ],
       },
@@ -99,6 +104,11 @@ describe('RecruitmentPlanService', () => {
         title: 'Frontend Intern',
         recruitmentPlanId: '0e077b17-fd77-4229-812e-961e88207179',
         requiredQuantity: 2,
+        description: 'Build recruitment landing pages',
+        benefits: 'Laptop, mentor support',
+        location: 'Ho Chi Minh',
+        salaryRange: '5-7M',
+        deadline: new Date('2026-04-20'),
       }),
     ]);
     expect(jobPositionRepository.save).toHaveBeenCalled();
@@ -152,6 +162,53 @@ describe('RecruitmentPlanService', () => {
               requirements: 'React',
             }),
           ],
+        }),
+      }),
+    );
+  });
+
+  it('allows explicitly clearing planned positions with an empty positions payload', async () => {
+    const planId = '0e077b17-fd77-4229-812e-961e88207179';
+
+    recruitmentPlanRepository.findOne.mockResolvedValueOnce({
+      id: planId,
+      name: 'Frontend batch',
+      batch: 'Batch 01',
+      department: 'Engineering',
+      description: 'Frontend interns',
+      startDate: new Date('2026-04-01'),
+      endDate: new Date('2026-06-30'),
+      status: RecruitmentPlanStatus.PLAN_DRAFT,
+    } as RecruitmentPlan);
+
+    approvalRepository.findOne.mockResolvedValueOnce({
+      id: 'approval-id',
+      type: 'Recruitment',
+      entityId: planId,
+      status: 'Pending',
+      details: {
+        totalPositions: 2,
+        positions: [
+          {
+            title: 'Frontend Intern',
+            department: 'Engineering',
+            count: 2,
+            requirements: 'React',
+          },
+        ],
+      },
+    } as Approval);
+
+    await service.update(planId, {
+      status: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+      positions: [],
+    });
+
+    expect(approvalRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({
+          totalPositions: 0,
+          positions: [],
         }),
       }),
     );

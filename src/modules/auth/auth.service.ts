@@ -4,14 +4,23 @@ import { UsersService } from './users.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import * as bcrypt from 'bcrypt';
-import { User } from './entities/user.entity';
+import { StorageService } from '../../common/storage/storage.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    private readonly storageService: StorageService,
   ) {}
+
+  private async resolveAvatarUrl(avatarUrl?: string | null): Promise<string | null | undefined> {
+    if (!avatarUrl || avatarUrl.startsWith('http')) {
+      return avatarUrl;
+    }
+
+    return this.storageService.getFileUrl(avatarUrl);
+  }
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
@@ -49,6 +58,7 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
+        avatarUrl: await this.resolveAvatarUrl(user.avatarUrl),
       },
     };
   }

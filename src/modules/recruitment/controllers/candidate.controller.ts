@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Get,
+  InternalServerErrorException,
   Logger,
   Post,
   Body,
@@ -12,7 +13,6 @@ import {
   UploadedFile,
   UseInterceptors,
   Query,
-  ParseFilePipeBuilder,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
@@ -23,23 +23,18 @@ import { StorageService } from '../../../common/storage/storage.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { Candidate } from '../entities/candidate.entity';
 import { extname } from 'path';
+import { getCandidateAvatarSource, stripDeprecatedCandidateFields } from '../utils/candidate-response.util';
 
-const CV_MAX_SIZE_IN_BYTES = 5 * 1024 * 1024;
-const CV_ALLOWED_MIME_PATTERN = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
-const REQUIRED_CV_FILE_PIPE = new ParseFilePipeBuilder()
-  .addFileTypeValidator({ fileType: CV_ALLOWED_MIME_PATTERN })
-  .addMaxSizeValidator({ maxSize: CV_MAX_SIZE_IN_BYTES })
-  .build({
-    fileIsRequired: true,
-    errorHttpStatusCode: 422,
-  });
-const OPTIONAL_CV_FILE_PIPE = new ParseFilePipeBuilder()
-  .addFileTypeValidator({ fileType: CV_ALLOWED_MIME_PATTERN })
-  .addMaxSizeValidator({ maxSize: CV_MAX_SIZE_IN_BYTES })
-  .build({
-    fileIsRequired: false,
-    errorHttpStatusCode: 422,
-  });
+const CV_MAX_SIZE_IN_BYTES = 10 * 1024 * 1024;
+const CV_ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx']);
+const CV_ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/x-pdf',
+  'application/acrobat',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/octet-stream',
+]);
 
 @ApiTags('Recruitment - Candidates')
 @Controller('candidates')
@@ -51,8 +46,32 @@ export class CandidateController {
     private readonly storageService: StorageService,
   ) {}
 
+  private ensureValidCvFile(file: Express.Multer.File | undefined, isRequired: boolean): void {
+    if (!file) {
+      if (isRequired) {
+        throw new BadRequestException('Vui lòng chọn CV hoặc tài liệu cần tải lên');
+      }
+      return;
+    }
+
+    if (!file.size) {
+      throw new BadRequestException('File CV đang trống hoặc không hợp lệ');
+    }
+
+    if (file.size > CV_MAX_SIZE_IN_BYTES) {
+      throw new BadRequestException('CV vượt quá dung lượng 10MB');
+    }
+
+    const extension = extname(file.originalname || '').toLowerCase();
+    const mimeType = String(file.mimetype || '').toLowerCase();
+
+    if (!CV_ALLOWED_EXTENSIONS.has(extension) && !CV_ALLOWED_MIME_TYPES.has(mimeType)) {
+      throw new BadRequestException('CV chỉ hỗ trợ định dạng PDF, DOC hoặc DOCX');
+    }
+  }
+
   private getExtensionFromMimeType(mimeType: string): string {
-    if (mimeType === 'application/pdf') {
+    if (mimeType === 'application/pdf' || mimeType === 'application/x-pdf' || mimeType === 'application/acrobat') {
       return '.pdf';
     }
 
@@ -64,12 +83,14 @@ export class CandidateController {
       return '.docx';
     }
 
-    throw new BadRequestException('Unsupported CV file type');
+    throw new BadRequestException('CV chỉ hỗ trợ định dạng PDF, DOC hoặc DOCX');
   }
 
   private buildCandidateCvFileName(file: Express.Multer.File): string {
     const currentExtension = extname(file.originalname || '').toLowerCase();
-    const safeExtension = currentExtension || this.getExtensionFromMimeType(file.mimetype);
+    const safeExtension = CV_ALLOWED_EXTENSIONS.has(currentExtension)
+      ? currentExtension
+      : this.getExtensionFromMimeType(String(file.mimetype || '').toLowerCase());
     const baseName = (file.originalname || 'cv').replace(/\.[^.]+$/, '');
     const normalizedBaseName = baseName
       .toLowerCase()
@@ -81,24 +102,38 @@ export class CandidateController {
     return `cvs/${Date.now()}-${filePrefix}${safeExtension}`;
   }
 
-  private async mapCandidateResumeUrl(candidate: Candidate): Promise<Candidate> {
-    if (!candidate.resumeUrl || candidate.resumeUrl.startsWith('http')) {
-      return candidate;
+  private async uploadCandidateCv(fileName: string, file: Express.Multer.File): Promise<void> {
+    try {
+      await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(`Failed to upload CV file ${fileName}: ${message}`);
+      throw new InternalServerErrorException('Không thể tải CV lên lúc này. Vui lòng thử lại sau');
     }
+  }
 
-    const resumePublicUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
+  private async mapCandidateResponse(candidate: Candidate): Promise<Record<string, unknown>> {
+    const mappedUser = candidate.user
+      ? {
+          ...candidate.user,
+          avatarUrl: await this.storageService.resolveFileUrl(candidate.user.avatarUrl),
+        }
+      : candidate.user;
+    const avatarSource = getCandidateAvatarSource(candidate);
 
-    return {
+    return stripDeprecatedCandidateFields({
       ...candidate,
-      resumeUrl: resumePublicUrl,
-    };
+      user: mappedUser,
+      avatarUrl: await this.storageService.resolveFileUrl(avatarSource),
+      resumeUrl: await this.storageService.resolveFileUrl(candidate.resumeUrl),
+    });
   }
 
   @Post()
   @ApiOperation({ summary: 'Ứng tuyển vào vị trí (Public - Không có CV file)' })
   async create(@Body() dto: CreateCandidateDto) {
     const candidate = await this.service.create(dto);
-    return this.mapCandidateResumeUrl(candidate);
+    return this.mapCandidateResponse(candidate);
   }
 
   @Post('upload-cv')
@@ -114,13 +149,14 @@ export class CandidateController {
     },
   })
   @ApiOperation({ summary: 'Upload CV file và nhận thông tin file' })
-  async uploadCv(@UploadedFile(REQUIRED_CV_FILE_PIPE) file: Express.Multer.File) {
+  async uploadCv(@UploadedFile() file: Express.Multer.File) {
+    this.ensureValidCvFile(file, true);
     const fileName = this.buildCandidateCvFileName(file);
-    await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    await this.uploadCandidateCv(fileName, file);
 
     return {
       fileName,
-      fileUrl: await this.storageService.getFileUrl(fileName),
+      fileUrl: await this.storageService.resolveFileUrl(fileName),
       mimeType: file.mimetype,
       size: file.size,
     };
@@ -132,6 +168,7 @@ export class CandidateController {
   @ApiBody({
     schema: {
       type: 'object',
+      required: ['cv', 'fullName', 'email', 'phone', 'jobId'],
       properties: {
         cv: { type: 'string', format: 'binary' },
         fullName: { type: 'string' },
@@ -139,22 +176,20 @@ export class CandidateController {
         phone: { type: 'string' },
         jobId: { type: 'string' },
         location: { type: 'string' },
-        education: { type: 'string' },
         experience: { type: 'string' },
-        coverLetter: { type: 'string' },
       },
     },
   })
   @ApiOperation({ summary: 'Ứng tuyển vào vị trí kèm upload CV (Public)' })
   async applyWithCv(
-    @UploadedFile(OPTIONAL_CV_FILE_PIPE)
-    file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined,
     @Body() dto: CreateCandidateDto,
   ) {
+    this.ensureValidCvFile(file, true);
     let resumeUrl: string | undefined;
     if (file) {
       const fileName = this.buildCandidateCvFileName(file);
-      await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+      await this.uploadCandidateCv(fileName, file);
       resumeUrl = fileName;
     }
 
@@ -163,7 +198,7 @@ export class CandidateController {
       resumeUrl,
     });
 
-    return this.mapCandidateResumeUrl(candidate);
+    return this.mapCandidateResponse(candidate);
   }
 
   @Get()
@@ -186,19 +221,31 @@ export class CandidateController {
     });
 
     const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
+    const hits = await Promise.all(
+      data.map(async (candidate) => {
+        const mappedCandidate = await this.mapCandidateResponse(candidate);
+        const avatarUrl =
+          typeof mappedCandidate.avatarUrl === 'string' && mappedCandidate.avatarUrl.trim()
+            ? mappedCandidate.avatarUrl
+            : `https://i.pravatar.cc/150?u=${candidate.id}`;
+
+        return {
+          ...mappedCandidate,
+          name: candidate.fullName,
+          fullName: candidate.fullName,
+          avatar: avatarUrl,
+          avatarUrl,
+          appliedForTitle: candidate.job?.title || 'N/A',
+          appliedDate: candidate.appliedDate ? new Date(candidate.appliedDate).toLocaleDateString('vi-VN') : 'N/A',
+          timeAgo: 'Mới đây',
+          matchScore: candidate.matchScore || Math.floor(Math.random() * 40) + 60,
+          status: candidate.status,
+        };
+      }),
+    );
 
     return {
-      hits: data.map((can) => ({
-        ...can,
-        name: can.fullName,
-        fullName: can.fullName,
-        avatar: can.avatarUrl || `https://i.pravatar.cc/150?u=${can.id}`,
-        appliedForTitle: can.job?.title || 'N/A',
-        appliedDate: can.appliedDate ? new Date(can.appliedDate).toLocaleDateString('vi-VN') : 'N/A',
-        timeAgo: 'Mới đây',
-        matchScore: can.matchScore || Math.floor(Math.random() * 40) + 60,
-        status: can.status,
-      })),
+      hits,
       pagination: {
         page: currentPage,
         pageSize: currentPageSize,
@@ -222,20 +269,16 @@ export class CandidateController {
   @ApiOperation({ summary: 'Lấy chi tiết hồ sơ ứng viên' })
   async findOne(@Param('id') id: string) {
     const candidate = await this.service.findOne(id, { relations: ['job', 'user', 'interviews'] });
-
-    if (candidate.resumeUrl && !candidate.resumeUrl.startsWith('http')) {
-      candidate.resumeUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
-    }
-
-    return candidate;
+    return this.mapCandidateResponse(candidate);
   }
 
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Cập nhật trạng thái ứng viên' })
-  update(@Param('id') id: string, @Body() dto: UpdateCandidateDto) {
-    return this.service.update(id, dto);
+  async update(@Param('id') id: string, @Body() dto: UpdateCandidateDto) {
+    const candidate = await this.service.update(id, dto);
+    return this.mapCandidateResponse(candidate);
   }
 
   @Patch(':id/cv')
@@ -255,14 +298,14 @@ export class CandidateController {
   @ApiOperation({ summary: 'Cập nhật file CV cho ứng viên' })
   async updateCandidateCv(
     @Param('id', ParseUUIDPipe) id: string,
-    @UploadedFile(REQUIRED_CV_FILE_PIPE)
-    file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File,
   ) {
+    this.ensureValidCvFile(file, true);
     const existingCandidate = await this.service.findOne(id);
     const oldResumeUrl = existingCandidate.resumeUrl;
 
     const fileName = this.buildCandidateCvFileName(file);
-    await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    await this.uploadCandidateCv(fileName, file);
 
     const updatedCandidate = await this.service.updateResumeUrl(id, fileName);
 
@@ -275,7 +318,7 @@ export class CandidateController {
       }
     }
 
-    return this.mapCandidateResumeUrl(updatedCandidate);
+    return this.mapCandidateResponse(updatedCandidate);
   }
 
   @Post(':id/convert-to-intern')

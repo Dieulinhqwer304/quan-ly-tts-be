@@ -5,13 +5,41 @@ import { CreateTaskDto, UpdateTaskDto, CreateTaskCommentDto } from '../dto/task.
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { TaskStatus } from '../../../common/constants/status.enum';
+import { StorageService } from '../../../common/storage/storage.service';
 
 @ApiTags('Training - Tasks')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('tasks')
 export class TaskController {
-  constructor(private readonly service: TaskService) {}
+  constructor(
+    private readonly service: TaskService,
+    private readonly storageService: StorageService,
+  ) {}
+
+  private async mapUserAvatar<T extends { avatarUrl?: string | null } | null | undefined>(user: T): Promise<T> {
+    if (!user) {
+      return user;
+    }
+
+    return {
+      ...user,
+      avatarUrl: await this.storageService.resolveFileUrl(user.avatarUrl),
+    } as T;
+  }
+
+  private async resolveAttachments(attachments?: string[] | null): Promise<string[]> {
+    if (!Array.isArray(attachments) || attachments.length === 0) {
+      return [];
+    }
+
+    return Promise.all(
+      attachments.map(async (attachment) => {
+        const resolvedAttachment = await this.storageService.resolveFileUrl(attachment);
+        return resolvedAttachment || attachment;
+      }),
+    );
+  }
 
   @Post()
   @ApiOperation({ summary: 'Giao nhiệm vụ mới cho thực tập sinh' })
@@ -37,18 +65,30 @@ export class TaskController {
     });
 
     const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
-
-    return {
-      hits: data.map((task) => {
+    const hits = await Promise.all(
+      data.map(async (task) => {
+        const internUser = await this.mapUserAvatar(task.intern?.user);
         const { intern, ...rest } = task;
+
         return {
           ...rest,
-          internName: intern?.user?.fullName || 'N/A',
-          internAvatar: `https://i.pravatar.cc/150?u=${task.internId}`,
+          attachments: await this.resolveAttachments(task.attachments),
+          intern: intern
+            ? {
+                ...intern,
+                user: internUser,
+              }
+            : intern,
+          internName: internUser?.fullName || 'N/A',
+          internAvatar: internUser?.avatarUrl || `https://i.pravatar.cc/150?u=${task.internId}`,
           dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : null,
           status: task.status,
         };
       }),
+    );
+
+    return {
+      hits,
       pagination: {
         page: currentPage,
         pageSize: currentPageSize,
@@ -61,9 +101,30 @@ export class TaskController {
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết nhiệm vụ và thảo luận' })
   async findOne(@Param('id') id: string) {
-    const task = await this.service.findOne(id, { relations: ['intern', 'mentor'] });
+    const task = await this.service.findOne(id, { relations: ['intern', 'intern.user', 'mentor'] });
     const comments = await this.service.getComments(id);
-    return { ...task, comments };
+    const mappedInternUser = await this.mapUserAvatar(task.intern?.user);
+    const mappedMentor = await this.mapUserAvatar(task.mentor);
+    const mappedComments = await Promise.all(
+      comments.map(async (comment) => ({
+        ...comment,
+        attachments: await this.resolveAttachments(comment.attachments),
+        user: await this.mapUserAvatar(comment.user),
+      })),
+    );
+
+    return {
+      ...task,
+      attachments: await this.resolveAttachments(task.attachments),
+      intern: task.intern
+        ? {
+            ...task.intern,
+            user: mappedInternUser,
+          }
+        : task.intern,
+      mentor: mappedMentor,
+      comments: mappedComments,
+    };
   }
 
   @Patch(':id/status')
