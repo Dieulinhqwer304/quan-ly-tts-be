@@ -1,6 +1,7 @@
 export enum RecruitmentPlanStatus {
   PLAN_DRAFT = 'draft',
   PLAN_PENDING_APPROVAL = 'pending_approval',
+  PLAN_REQUEST_EDIT = 'request_edit',
   PLAN_ACTIVE = 'active',
   PLAN_ON_HOLD = 'on_hold',
   PLAN_CLOSED = 'closed',

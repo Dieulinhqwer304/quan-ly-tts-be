@@ -19,6 +19,8 @@ import { LearningPath } from '../../training/entities/learning-path.entity';
 import { Module } from '../../training/entities/module.entity';
 import { Task } from '../../training/entities/task.entity';
 import { Evaluation } from '../../evaluation/entities/evaluation.entity';
+import { Department } from '../entities/department.entity';
+import { Approval } from '../entities/approval.entity';
 
 @Injectable()
 export class SeedService {
@@ -249,7 +251,6 @@ export class SeedService {
       ];
 
       for (const a of approvals) {
-        const Approval = (await import('../entities/approval.entity')).Approval;
         let approval = await queryRunner.manager.findOne(Approval, { where: { name: a.name, type: a.type } });
         if (!approval) {
           approval = queryRunner.manager.create(Approval, a);
@@ -257,6 +258,25 @@ export class SeedService {
         }
       }
 
+      // 12. Seed Departments
+      const departments = [
+        { value: 'Engineering', label: 'Engineering' },
+        { value: 'Marketing', label: 'Marketing' },
+        { value: 'Design', label: 'Design' },
+        { value: 'Data', label: 'Data Science' },
+        { value: 'HR', label: 'Human Resources' },
+      ];
+
+      for (const d of departments) {
+        const exist = await queryRunner.manager.findOne(Department, {
+          where: { value: d.value },
+        });
+
+        if (!exist) {
+          const dept = queryRunner.manager.create(Department, d);
+          await queryRunner.manager.save(dept);
+        }
+      }
       await queryRunner.commitTransaction();
       this.logger.log('Seeding completed successfully!');
     } catch (err) {

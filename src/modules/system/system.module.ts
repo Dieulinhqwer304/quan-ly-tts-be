@@ -25,6 +25,9 @@ import { EmailTemplateController } from './controllers/email-template.controller
 import { SystemSettingController } from './controllers/system-setting.controller';
 import { SeedController } from './controllers/seed.controller';
 import { ApprovalController } from './controllers/approval.controller';
+import { Department } from './entities/department.entity';
+import { DepartmentController } from './controllers/department.controller';
+import { DepartmentService } from './services/department.service';
 
 @Module({
   imports: [
@@ -35,6 +38,7 @@ import { ApprovalController } from './controllers/approval.controller';
       RecruitmentPlan,
       Candidate,
       JobPosition,
+      Department,
       // UNUSED ENTITIES:
       // Notification,
       // EmailLog,
@@ -42,7 +46,13 @@ import { ApprovalController } from './controllers/approval.controller';
       // AuditLog,
     ]),
   ],
-  controllers: [EmailTemplateController, SystemSettingController, SeedController, ApprovalController],
+  controllers: [
+    EmailTemplateController,
+    SystemSettingController,
+    SeedController,
+    ApprovalController,
+    DepartmentController,
+  ],
   providers: [
     // UNUSED SERVICE:
     // NotificationService,
@@ -50,6 +60,7 @@ import { ApprovalController } from './controllers/approval.controller';
     SystemSettingService,
     SeedService,
     ApprovalService,
+    DepartmentService,
   ],
   exports: [
     // UNUSED SERVICE:
@@ -59,6 +70,7 @@ import { ApprovalController } from './controllers/approval.controller';
     SeedService,
     ApprovalService,
     TypeOrmModule,
+    DepartmentService,
   ],
 })
 export class SystemModule {}
