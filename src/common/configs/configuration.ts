@@ -9,11 +9,11 @@ export default () => ({
   postgres: {
     config: {
       // <--- Gom vào 1 object để dễ lấy theo key
-      host: process.env.POSTGRES_HOST,
-      port: parseInt(process.env.POSTGRES_PORT as string, 10) || 5433,
-      username: process.env.POSTGRES_USER,
-      password: process.env.POSTGRES_PASSWORD,
-      database: process.env.POSTGRES_DB,
+      host: process.env.POSTGRES_HOST || process.env.DB_HOST,
+      port: parseInt((process.env.POSTGRES_PORT || process.env.DB_PORT || '5432') as string, 10) || 5432,
+      username: process.env.POSTGRES_USER || process.env.DB_USERNAME,
+      password: process.env.POSTGRES_PASSWORD || process.env.DB_PASSWORD,
+      database: process.env.POSTGRES_DB || process.env.DB_NAME,
     },
   },
 
