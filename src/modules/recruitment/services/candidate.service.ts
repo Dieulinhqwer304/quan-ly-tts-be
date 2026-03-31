@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, ConflictException, Inject, forwardRef, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Inject,
+  forwardRef,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
@@ -32,6 +39,8 @@ export class CandidateService extends BaseService<Candidate> {
     statuses?: string[];
     page?: number;
     pageSize?: number;
+    jobId?: string;
+    planId?: string;
   }): Promise<{ data: Candidate[]; totalRows: number; page: number; pageSize: number }> {
     const page = Number.isFinite(params.page) && (params.page as number) > 0 ? (params.page as number) : 1;
     const pageSize =
@@ -45,6 +54,13 @@ export class CandidateService extends BaseService<Candidate> {
       .leftJoinAndSelect('candidate.user', 'user')
       .orderBy('candidate.createdAt', 'DESC');
 
+    if (params['jobId']) {
+      queryBuilder.andWhere('candidate.jobId = :jobId', { jobId: params['jobId'] });
+    }
+
+    if (params['planId']) {
+      queryBuilder.andWhere('job.recruitmentPlanId = :planId', { planId: params['planId'] });
+    }
     if (params.statuses && params.statuses.length > 0) {
       queryBuilder.andWhere('candidate.status IN (:...statuses)', { statuses: params.statuses });
     }

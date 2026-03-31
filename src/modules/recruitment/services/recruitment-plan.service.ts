@@ -38,7 +38,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     const raw = await this.jobPositionRepository
       .createQueryBuilder('job')
       .withDeleted()
-      .select("COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)", 'maxCode')
+      .select('COALESCE(MAX(CAST(SUBSTRING(job.code FROM 5) AS INTEGER)), 0)', 'maxCode')
       .where("job.code ~ '^JOB-[0-9]+$'")
       .getRawOne<{ maxCode: string }>();
 
@@ -96,7 +96,9 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
         ? (latestApproval.details as Record<string, unknown>)
         : {};
 
-    const rawPositions = Array.isArray(rawDetails.positions) ? (rawDetails.positions as Array<Record<string, unknown>>) : [];
+    const rawPositions = Array.isArray(rawDetails.positions)
+      ? (rawDetails.positions as Array<Record<string, unknown>>)
+      : [];
     return this.normalizePositions(rawPositions);
   }
 
@@ -185,8 +187,7 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
       : Array.isArray(existingDetails.jobPositions)
         ? (existingDetails.jobPositions as Array<Record<string, unknown>>)
         : [];
-    const positions =
-      incomingPositions.length > 0 ? incomingPositions : this.normalizePositions(preservedRawPositions);
+    const positions = incomingPositions.length > 0 ? incomingPositions : this.normalizePositions(preservedRawPositions);
     const totalPositions = positions.reduce((sum, item) => sum + item.count, 0);
 
     const priority =
@@ -235,7 +236,6 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
 
     const planData: DeepPartial<RecruitmentPlan> = {
       ...planInput,
-      status: RecruitmentPlanStatus.PLAN_DRAFT,
       approvedBy: undefined,
       approvedAt: undefined,
       rejectionReason: undefined,
@@ -258,7 +258,10 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     const plan = await super.update(id, planInput);
     await this.syncPlanJobPositions(plan, { ...planInput, positions, jobPositions });
 
-    if (plan.status === RecruitmentPlanStatus.PLAN_PENDING_APPROVAL) {
+    if (
+      plan.status === RecruitmentPlanStatus.PLAN_PENDING_APPROVAL ||
+      plan.status === RecruitmentPlanStatus.PLAN_REQUEST_EDIT
+    ) {
       await this.upsertRecruitmentApproval(plan, data);
     }
 
@@ -295,5 +298,21 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
     for (const plan of activePlans) {
       await this.syncPlanJobPositions(plan);
     }
+  }
+
+  async remove(id: string): Promise<void> {
+    const plan = await this.recruitmentPlanRepository.findOne({
+      where: { id },
+    });
+
+    if (!plan) {
+      throw new BadRequestException('Plan not found');
+    }
+
+    await this.jobPositionRepository.delete({
+      recruitmentPlanId: id,
+    });
+
+    await this.recruitmentPlanRepository.delete(id);
   }
 }

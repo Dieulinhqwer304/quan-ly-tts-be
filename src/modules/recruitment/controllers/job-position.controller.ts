@@ -55,13 +55,14 @@ export class JobPositionController {
 
     const data = await this.service.findAll({
       where,
-      relations: ['recruitmentPlan'],
+      relations: ['recruitmentPlan', 'candidates'],
       order: { createdAt: 'DESC' },
     });
 
     return {
       hits: data.map((job) => ({
         ...job,
+        totalApplications: job.candidates?.length || 0,
         campaign: job.recruitmentPlan?.name || 'N/A',
         campaignId: job.recruitmentPlan?.id,
         required: job.requiredQuantity || 0,

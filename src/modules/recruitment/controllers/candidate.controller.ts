@@ -25,7 +25,8 @@ import { Candidate } from '../entities/candidate.entity';
 import { extname } from 'path';
 
 const CV_MAX_SIZE_IN_BYTES = 5 * 1024 * 1024;
-const CV_ALLOWED_MIME_PATTERN = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
+const CV_ALLOWED_MIME_PATTERN =
+  /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
 const REQUIRED_CV_FILE_PIPE = new ParseFilePipeBuilder()
   .addFileTypeValidator({ fileType: CV_ALLOWED_MIME_PATTERN })
   .addMaxSizeValidator({ maxSize: CV_MAX_SIZE_IN_BYTES })
@@ -172,17 +173,23 @@ export class CandidateController {
   @ApiOperation({ summary: 'Lấy danh sách ứng viên (Dành cho HR/Mentor)' })
   async findAll(@Query() query: any) {
     const status = typeof query.status === 'string' ? query.status.toLowerCase() : 'all';
-    const statuses =
-      status === 'all' ? [] : status === 'cv_dat' ? ['shortlisted', 'cv_screened'] : [status];
+    const statuses = status === 'all' ? [] : status === 'cv_dat' ? ['shortlisted', 'cv_screened'] : [status];
     const q = typeof query.q === 'string' ? query.q : undefined;
     const page = Number.parseInt(String(query.page || '1'), 10);
     const pageSize = Number.parseInt(String(query.pageSize || '10'), 10);
 
-    const { data, totalRows, page: currentPage, pageSize: currentPageSize } = await this.service.findWithFilters({
+    const {
+      data,
+      totalRows,
+      page: currentPage,
+      pageSize: currentPageSize,
+    } = await this.service.findWithFilters({
       q,
       statuses,
       page,
       pageSize,
+      jobId: query.jobId,
+      planId: query.planId,
     });
 
     const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
