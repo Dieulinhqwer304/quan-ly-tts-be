@@ -1,6 +1,16 @@
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsEmail, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
+import {
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
 
 export class BatchMailRecipientDto {
   @ApiProperty({ example: 'candidate@gmail.com' })
@@ -93,4 +103,25 @@ export class SendDirectMailDto {
   @ValidateNested({ each: true })
   @Type(() => DirectMailRecipientDto)
   recipients: DirectMailRecipientDto[];
+}
+
+export class InterviewMailSelectionDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  interviewIds: string[];
+}
+
+export class SendInterviewInvitationDto extends InterviewMailSelectionDto {
+  @ApiPropertyOptional({ example: 'Thu moi phong van - {{jobTitle}}' })
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
+  @ApiPropertyOptional({ example: 'Phong HR se lien he neu can doi lich.' })
+  @IsOptional()
+  @IsString()
+  introMessage?: string;
 }

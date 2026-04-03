@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Quiz } from './quiz.entity';
 import { Intern } from './intern.entity';
@@ -34,6 +34,7 @@ export class QuizAttempt extends BaseEntity {
   @Column({ default: 'in_progress' })
   status: string; // in_progress, submitted, passed, failed
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
   answers: any; // {question_id: answer, ...}
 }
+

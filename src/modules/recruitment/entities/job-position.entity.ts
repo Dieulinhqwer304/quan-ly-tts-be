@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { JobPositionStatus } from '../../../common/constants/status.enum';
@@ -51,7 +51,7 @@ export class JobPosition extends BaseEntity {
   deadline: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: JobPositionStatus,
     default: JobPositionStatus.JOB_DRAFT,
   })
@@ -60,3 +60,4 @@ export class JobPosition extends BaseEntity {
   @OneToMany(() => Candidate, (candidate) => candidate.job)
   candidates: Candidate[];
 }
+

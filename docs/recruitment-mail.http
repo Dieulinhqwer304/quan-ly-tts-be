@@ -5,7 +5,28 @@
 # Recruitment Mail Controller Endpoints
 # 1) Login as an admin and paste JWT into @TOKEN
 # 2) Replace @recipientEmail with the inbox you want to receive test mail
-# 3) Use /send for direct SMTP testing, /batch for DB template testing
+# 3) Use /interviews/preview and /interviews/send for the new interview-driven flow
+# 4) Legacy endpoints /send and /batch are still available for backward compatibility
+
+### Preview interview schedules in the Email tab
+POST {{baseUrl}}/recruitment/mail/interviews/preview
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "interviewIds": ["replace-with-interview-id"]
+}
+
+### Send invitation emails from saved interview schedules
+POST {{baseUrl}}/recruitment/mail/interviews/send
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "interviewIds": ["replace-with-interview-id"],
+  "subject": "Thu moi phong van - {{jobTitle}}",
+  "introMessage": "Phong HR da xep lich phong van cho ban."
+}
 
 ### Send direct email immediately (protected)
 POST {{baseUrl}}/recruitment/mail/send

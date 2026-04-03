@@ -14,13 +14,16 @@ export class MailerService {
 
   async sendMail(options: SendMailOptions): Promise<void> {
     const defaultFrom = this.configService.get<string>('mailer.from');
+    const previewOnly = this.configService.get<boolean>('mailer.previewOnly') ?? false;
 
     await this.mailerService.sendMail({
       ...options,
       from: options.from ?? defaultFrom,
     });
 
-    this.logger.log(`[MailerService] Mail sent to: ${String(options.to)}`);
+    this.logger.log(
+      `[MailerService] Mail ${previewOnly ? 'previewed' : 'sent'} to: ${String(options.to)}`,
+    );
   }
 
   async sendTextMail(to: string, subject: string, text: string): Promise<void> {

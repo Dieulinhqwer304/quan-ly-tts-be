@@ -1,7 +1,9 @@
-import { DynamicModule, Module } from '@nestjs/common';
+﻿import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { DatabaseType } from './types/database.type';
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
@@ -9,20 +11,60 @@ import { DatabaseType } from './types/database.type';
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
 @Module({})
 export class DatabaseModule {
-  /**
-   * Hàm kết nối duy nhất cho cả Mongo và Postgres
-   * @param type Loại database (DatabaseType.MONGODB hoặc DatabaseType.POSTGRES)
-   * @param configKey Key trong file config (vd: 'mongo.uri' hoặc 'postgres.config')
-   * @param connectionName Tên định danh connection (optional)
-   */
+  static forRootAuto(): DynamicModule {
+    return {
+      module: DatabaseModule,
+      imports: [
+        TypeOrmModule.forRootAsync({
+          imports: [ConfigModule],
+          inject: [ConfigService],
+          useFactory: (configService: ConfigService) => {
+            const driver = String(configService.get<string>('database.driver') || DatabaseType.SQLJS).toLowerCase();
+            const synchronize = configService.get<boolean>('database.synchronize') ?? true;
+
+            if (driver === DatabaseType.SQLJS) {
+              const sqljsConfig =
+                configService.get<{ location?: string; autoSave?: boolean }>('sqljs') || {};
+              const location = path.resolve(process.cwd(), sqljsConfig.location || 'data/tts-learning.sqljs');
+
+              fs.mkdirSync(path.dirname(location), { recursive: true });
+
+              return {
+                type: 'sqljs',
+                location,
+                autoSave: sqljsConfig.autoSave ?? true,
+                autoLoadEntities: true,
+                synchronize,
+              };
+            }
+
+            const dbConfig = configService.get('postgres.config');
+            if (!dbConfig) throw new Error('[Postgres] Missing config for key: postgres.config');
+
+            return {
+              type: 'postgres',
+              host: dbConfig.host,
+              port: dbConfig.port,
+              username: dbConfig.username,
+              password: dbConfig.password,
+              database: dbConfig.database,
+              autoLoadEntities: true,
+              synchronize,
+            };
+          },
+        }),
+      ],
+      exports: [TypeOrmModule],
+    };
+  }
+
   static forRootAsync(type: DatabaseType, configKey: string, connectionName?: string): DynamicModule {
-    // --- CASE 1: MONGODB ---
     if (type === DatabaseType.MONGODB) {
       return {
         module: DatabaseModule,
         imports: [
           MongooseModule.forRootAsync({
-            connectionName: connectionName,
+            connectionName,
             imports: [ConfigModule],
             inject: [ConfigService],
             useFactory: (configService: ConfigService) => {
@@ -32,17 +74,16 @@ export class DatabaseModule {
             },
           }),
         ],
-        exports: [MongooseModule], // Export để các feature module dùng forFeature
+        exports: [MongooseModule],
       };
     }
 
-    // --- CASE 2: POSTGRESQL ---
     if (type === DatabaseType.POSTGRES) {
       return {
         module: DatabaseModule,
         imports: [
           TypeOrmModule.forRootAsync({
-            name: connectionName, // TypeORM dùng 'name' để định danh connection
+            name: connectionName,
             imports: [ConfigModule],
             inject: [ConfigService],
             useFactory: (configService: ConfigService) => {
@@ -57,16 +98,15 @@ export class DatabaseModule {
                 password: dbConfig.password,
                 database: dbConfig.database,
                 autoLoadEntities: true,
-                synchronize: true, // Cẩn thận: Chỉ dùng cho DEV
+                synchronize: true,
               };
             },
           }),
         ],
-        exports: [TypeOrmModule], // Export để các feature module dùng forFeature
+        exports: [TypeOrmModule],
       };
     }
 
-    // --- CASE ERROR ---
     throw new Error(`Unsupported Database Type: ${type}`);
   }
 }

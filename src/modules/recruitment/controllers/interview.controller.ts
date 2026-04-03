@@ -1,60 +1,53 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InterviewService } from '../services/interview.service';
-import { CreateInterviewDto, UpdateInterviewDto, CreateBatchInterviewDto } from '../dto/interview.dto';
+import { CreateBatchInterviewDto, CreateInterviewDto, InterviewListQueryDto, UpdateInterviewDto } from '../dto/interview.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 
 @ApiTags('Recruitment - Interviews')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
+@UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
 @Controller('interviews')
 export class InterviewController {
   constructor(private readonly service: InterviewService) {}
 
   @Post()
   @ApiOperation({ summary: 'Lên lịch phỏng vấn mới' })
-  create(@Body() dto: CreateInterviewDto) {
-    return this.service.create(dto);
+  async create(@Body() dto: CreateInterviewDto) {
+    const interview = await this.service.create(dto);
+    return this.service.mapScheduleItem(interview);
   }
 
   @Post('batch')
   @ApiOperation({ summary: 'Tạo hàng loạt lịch phỏng vấn với tự động chia giờ' })
-  createBatch(@Body() dto: CreateBatchInterviewDto) {
-    return this.service.createBatch(dto);
+  async createBatch(@Body() dto: CreateBatchInterviewDto) {
+    const result = await this.service.createBatch(dto);
+
+    return {
+      ...result,
+      interviews: result.interviews.map((interview) => this.service.mapScheduleItem(interview)),
+    };
   }
 
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách các buổi phỏng vấn' })
-  async findAll(@Query() query: any) {
-    const data = await this.service.findAll({
-      where: query,
-      relations: ['candidate', 'job', 'interviewer'],
-    });
-    return {
-      hits: data.map((interview) => ({
-        ...interview,
-        candidateName: interview.candidate?.fullName || 'N/A',
-        jobTitle: interview.job?.title || 'N/A',
-        interviewerName: interview.interviewer?.fullName || 'N/A',
-        // Map fields that UI might expect if they differ
-      })),
-      pagination: {
-        totalRows: data.length,
-        totalPages: 1,
-      },
-    };
+  async findAll(@Query() query: InterviewListQueryDto) {
+    return this.service.findScheduleList(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết buổi phỏng vấn' })
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id, { relations: ['candidate', 'job', 'interviewer'] });
+  async findOne(@Param('id') id: string) {
+    const interview = await this.service.findOne(id, { relations: ['candidate', 'job', 'interviewer'] });
+    return this.service.mapScheduleItem(interview);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật kết quả phỏng vấn' })
-  update(@Param('id') id: string, @Body() dto: UpdateInterviewDto) {
-    return this.service.update(id, dto);
+  async update(@Param('id') id: string, @Body() dto: UpdateInterviewDto) {
+    const interview = await this.service.update(id, dto);
+    return this.service.mapScheduleItem(interview);
   }
 
   @Delete(':id')

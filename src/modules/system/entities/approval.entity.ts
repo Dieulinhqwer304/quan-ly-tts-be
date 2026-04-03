@@ -1,4 +1,4 @@
-import { Entity, Column } from 'typeorm';
+﻿import { Entity, Column } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 
 @Entity('approvals')
@@ -7,10 +7,10 @@ export class Approval extends BaseEntity {
   type: 'Conversion' | 'Recruitment';
 
   @Column()
-  entityId: string; // ID của RecruitmentPlan hoặc Candidate
+  entityId: string; // ID cá»§a RecruitmentPlan hoáº·c Candidate
 
   @Column()
-  name: string; // Tên hiển thị (ví dụ: tên ứng viên hoặc tên kế hoạch)
+  name: string; // TÃªn hiá»ƒn thá»‹ (vÃ­ dá»¥: tÃªn á»©ng viÃªn hoáº·c tÃªn káº¿ hoáº¡ch)
 
   @Column()
   title: string;
@@ -48,6 +48,7 @@ export class Approval extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   notes: string;
 
-  @Column({ type: 'json', nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
   details: any;
 }
+

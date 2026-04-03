@@ -17,13 +17,18 @@ import { MailerService } from './mailer.service';
         const from = configService.get<string>('mailer.from');
         const user = configService.get<string>('mailer.user');
         const pass = configService.get<string>('mailer.pass');
+        const previewOnly = configService.get<boolean>('mailer.previewOnly') ?? false;
 
-        if (!host) {
-          throw new Error('[MailerModule] Missing config for key: mailer.host');
-        }
-
-        if (!port) {
-          throw new Error('[MailerModule] Missing config for key: mailer.port');
+        if (previewOnly) {
+          console.warn('[MailerModule] SMTP config is incomplete or preview mode is enabled. Using preview transport.');
+          return {
+            transport: {
+              jsonTransport: true,
+            },
+            defaults: {
+              from,
+            },
+          };
         }
 
         return {

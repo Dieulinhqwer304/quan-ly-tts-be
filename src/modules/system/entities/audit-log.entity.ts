@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 
@@ -24,10 +24,10 @@ export class AuditLog extends BaseEntity {
   @Column({ name: 'entity_id', nullable: true })
   entityId: string;
 
-  @Column({ name: 'old_values', type: 'jsonb', nullable: true })
+  @Column({ name: 'old_values', type: 'simple-json', nullable: true })
   oldValues: any;
 
-  @Column({ name: 'new_values', type: 'jsonb', nullable: true })
+  @Column({ name: 'new_values', type: 'simple-json', nullable: true })
   newValues: any;
 
   @Column({ name: 'ip_address', type: 'varchar', nullable: true })
@@ -36,3 +36,4 @@ export class AuditLog extends BaseEntity {
   @Column({ name: 'user_agent', type: 'text', nullable: true })
   userAgent: string;
 }
+

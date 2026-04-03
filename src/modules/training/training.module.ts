@@ -10,6 +10,7 @@ import { QuizAttempt } from './entities/quiz-attempt.entity';
 import { InternProgress } from './entities/intern-progress.entity';
 import { Task } from './entities/task.entity';
 import { TaskComment } from './entities/task-comment.entity';
+import { ModuleAssessmentSubmission } from './entities/module-assessment-submission.entity';
 
 import { InternController } from './controllers/intern.controller';
 import { LearningPathController } from './controllers/learning-path.controller';
@@ -17,12 +18,15 @@ import { TaskController } from './controllers/task.controller';
 import { TrainingContentController } from './controllers/content.controller';
 import { QuizController } from './controllers/quiz.controller';
 import { TrainingModuleController } from './controllers/module.controller';
+import { ModuleAssessmentController } from './controllers/module-assessment.controller';
 
 import { InternService } from './services/intern.service';
 import { LearningPathService } from './services/learning-path.service';
 import { TrainingModuleService } from './services/module.service';
 import { TaskService } from './services/task.service';
 import { QuizService, ModuleContentService } from './services/content.service';
+import { ModuleAssessmentService } from './services/module-assessment.service';
+import { User } from '../auth/entities/user.entity';
 
 @Module({
   imports: [
@@ -37,6 +41,8 @@ import { QuizService, ModuleContentService } from './services/content.service';
       InternProgress,
       Task,
       TaskComment,
+      ModuleAssessmentSubmission,
+      User,
     ]),
   ],
   controllers: [
@@ -46,6 +52,7 @@ import { QuizService, ModuleContentService } from './services/content.service';
     TrainingContentController,
     QuizController,
     TrainingModuleController,
+    ModuleAssessmentController,
   ],
   providers: [
     InternService,
@@ -54,6 +61,7 @@ import { QuizService, ModuleContentService } from './services/content.service';
     TaskService,
     QuizService,
     ModuleContentService,
+    ModuleAssessmentService,
   ],
   exports: [
     InternService,
@@ -62,6 +70,7 @@ import { QuizService, ModuleContentService } from './services/content.service';
     TaskService,
     QuizService,
     ModuleContentService,
+    ModuleAssessmentService,
     TypeOrmModule,
   ],
 })

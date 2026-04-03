@@ -3,6 +3,7 @@ import { BaseEntity } from '../../../common/entities/base.entity';
 import { LearningPath } from './learning-path.entity';
 import { ModuleContent } from './module-content.entity';
 import { Quiz } from './quiz.entity';
+import { ModuleAssessmentSubmission } from './module-assessment-submission.entity';
 
 @Entity('modules')
 export class Module extends BaseEntity {
@@ -31,9 +32,21 @@ export class Module extends BaseEntity {
   @Column({ name: 'is_required', default: true })
   isRequired: boolean;
 
+  @Column({ name: 'final_assessment_description', type: 'text', nullable: true })
+  finalAssessmentDescription: string | null;
+
+  @Column({ name: 'final_assessment_file_url', type: 'varchar', nullable: true })
+  finalAssessmentFileUrl: string | null;
+
+  @Column({ name: 'final_assessment_link_url', type: 'varchar', nullable: true })
+  finalAssessmentLinkUrl: string | null;
+
   @OneToMany(() => ModuleContent, (content) => content.module)
   contents: ModuleContent[];
 
   @OneToMany(() => Quiz, (quiz) => quiz.module)
   quizzes: Quiz[];
+
+  @OneToMany(() => ModuleAssessmentSubmission, (submission) => submission.module)
+  assessmentSubmissions: ModuleAssessmentSubmission[];
 }

@@ -25,6 +25,8 @@ describe('RecruitmentMailController', () => {
   const batchMailService = {
     sendBatchEmail: jest.fn(),
     sendDirectBatchEmail: jest.fn(),
+    previewInterviewInvitations: jest.fn(),
+    sendInterviewInvitationEmails: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -108,6 +110,64 @@ describe('RecruitmentMailController', () => {
       .expect(400);
 
     expect(batchMailService.sendDirectBatchEmail).not.toHaveBeenCalled();
+  });
+
+  it('accepts preview requests for interview-driven mail tab', async () => {
+    batchMailService.previewInterviewInvitations.mockResolvedValue({
+      total: 1,
+      schedules: [
+        {
+          id: 'c3f51879-b5f8-4718-a7e4-74f6ca53e4cc',
+          candidateId: '2a95cd9f-c6ef-4cd4-b7cb-98e5f2cf1bf8',
+          candidateName: 'Mail Test',
+          candidateEmail: 'test@example.com',
+          jobTitle: 'Business Analyst',
+          interviewDate: '2026-04-10',
+          interviewTime: '08:00',
+          scheduledAt: '2026-04-10 08:00',
+          interviewerName: 'Tran Van B',
+          format: 'online',
+          location: 'Google Meet',
+          invitationMailStatus: 'pending',
+          invitationSentAt: null,
+          invitationMailError: null,
+        },
+      ],
+    });
+
+    await request(app.getHttpServer())
+      .post('/recruitment/mail/interviews/preview')
+      .set('x-test-role', 'hr')
+      .send({
+        interviewIds: ['c3f51879-b5f8-4718-a7e4-74f6ca53e4cc'],
+      })
+      .expect(200);
+
+    expect(batchMailService.previewInterviewInvitations).toHaveBeenCalledWith([
+      'c3f51879-b5f8-4718-a7e4-74f6ca53e4cc',
+    ]);
+  });
+
+  it('accepts sending invitation emails from interview ids', async () => {
+    batchMailService.sendInterviewInvitationEmails.mockResolvedValue({
+      total: 1,
+      success: 1,
+      failed: 0,
+      details: [{ email: 'test@example.com', status: 'sent' }],
+      schedules: [],
+    });
+
+    await request(app.getHttpServer())
+      .post('/recruitment/mail/interviews/send')
+      .set('x-test-role', 'hr')
+      .send({
+        interviewIds: ['c3f51879-b5f8-4718-a7e4-74f6ca53e4cc'],
+      })
+      .expect(200);
+
+    expect(batchMailService.sendInterviewInvitationEmails).toHaveBeenCalledWith({
+      interviewIds: ['c3f51879-b5f8-4718-a7e4-74f6ca53e4cc'],
+    });
   });
 
   it('requires interview date and time for interview invitation emails', async () => {

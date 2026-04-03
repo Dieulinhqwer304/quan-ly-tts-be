@@ -1,0 +1,62 @@
+@baseUrl = http://localhost:3001
+@TOKEN = replace-with-admin-jwt
+@candidateId = replace-with-candidate-id
+@candidateId2 = replace-with-second-candidate-id
+@jobId = replace-with-job-id
+@interviewerId = replace-with-interviewer-id
+@interviewId = replace-with-interview-id
+
+### Create one interview schedule manually
+POST {{baseUrl}}/interviews
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "candidateId": "{{candidateId}}",
+  "jobId": "{{jobId}}",
+  "interviewDate": "2026-04-10",
+  "interviewTime": "08:30",
+  "durationMinutes": 45,
+  "format": "online",
+  "location": "https://meet.google.com/example-room",
+  "interviewerId": "{{interviewerId}}",
+  "notes": "Please join 10 minutes early."
+}
+
+### Create interview schedules in batch with auto time split
+POST {{baseUrl}}/interviews/batch
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "candidateIds": ["{{candidateId}}", "{{candidateId2}}"],
+  "jobId": "{{jobId}}",
+  "interviewDate": "2026-04-10",
+  "startTime": "08:30",
+  "intervalMinutes": 30,
+  "durationMinutes": 30,
+  "format": "online",
+  "location": "https://meet.google.com/example-room",
+  "interviewerId": "{{interviewerId}}",
+  "notes": "Batch interview schedule."
+}
+
+### List interview schedules for the Interview tab
+GET {{baseUrl}}/interviews?page=1&pageSize=20&status=scheduled
+Authorization: Bearer {{TOKEN}}
+
+### Get one interview schedule
+GET {{baseUrl}}/interviews/{{interviewId}}
+Authorization: Bearer {{TOKEN}}
+
+### Reschedule or update result
+PATCH {{baseUrl}}/interviews/{{interviewId}}
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "interviewDate": "2026-04-12",
+  "interviewTime": "09:00",
+  "location": "Meeting room B",
+  "status": "rescheduled"
+}

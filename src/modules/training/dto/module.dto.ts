@@ -30,6 +30,21 @@ export class CreateModuleDto {
   @IsBoolean()
   @IsOptional()
   isRequired?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentDescription?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentFileUrl?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentLinkUrl?: string;
 }
 
 export class UpdateModuleDto {
@@ -62,6 +77,21 @@ export class UpdateModuleDto {
   @IsBoolean()
   @IsOptional()
   isRequired?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentDescription?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentFileUrl?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  finalAssessmentLinkUrl?: string;
 
   @ApiProperty({ required: false })
   @IsString()

@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { CandidateStatus } from '../../../common/constants/status.enum';
@@ -55,7 +55,7 @@ export class Candidate extends BaseEntity {
   appliedDate: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: CandidateStatus,
     default: CandidateStatus.PENDING_REVIEW,
   })
@@ -70,3 +70,4 @@ export class Candidate extends BaseEntity {
   @OneToMany(() => Interview, (interview) => interview.candidate)
   interviews: Interview[];
 }
+

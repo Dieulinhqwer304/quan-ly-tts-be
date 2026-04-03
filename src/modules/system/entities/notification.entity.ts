@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 
@@ -24,7 +24,7 @@ export class Notification extends BaseEntity {
   @Column({ type: 'text' })
   message: string;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
   data: any; // Additional data
 
   @Column({ name: 'is_read', default: false })
@@ -33,3 +33,4 @@ export class Notification extends BaseEntity {
   @Column({ name: 'read_at', nullable: true })
   readAt: Date;
 }
+

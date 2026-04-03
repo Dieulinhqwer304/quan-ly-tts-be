@@ -34,6 +34,12 @@ export enum InterviewStatus {
   RESCHEDULED = 'rescheduled',
 }
 
+export enum MailDeliveryStatus {
+  PENDING = 'pending',
+  SENT = 'sent',
+  FAILED = 'failed',
+}
+
 export enum InternStage {
   STAGE1 = 'stage1',
   STAGE2 = 'stage2',

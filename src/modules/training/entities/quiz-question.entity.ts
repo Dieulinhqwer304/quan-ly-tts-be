@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Quiz } from './quiz.entity';
 
@@ -17,7 +17,7 @@ export class QuizQuestion extends BaseEntity {
   @Column({ name: 'question_type', default: 'multiple_choice' })
   questionType: string; // multiple_choice, true_false, short_answer
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
   options: any; // [{"key": "A", "value": "Option A"}, ...]
 
   @Column({ name: 'correct_answer' })
@@ -29,3 +29,4 @@ export class QuizQuestion extends BaseEntity {
   @Column({ name: 'order_index' })
   orderIndex: number;
 }
+

@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany, BeforeInsert } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn, OneToMany, BeforeInsert } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { TaskStatus } from '../../../common/constants/status.enum';
@@ -44,7 +44,7 @@ export class Task extends BaseEntity {
   dueDate: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: TaskStatus,
     default: TaskStatus.TO_DO,
   })
@@ -62,3 +62,4 @@ export class Task extends BaseEntity {
   @OneToMany(() => TaskComment, (comment) => comment.task)
   comments: TaskComment[];
 }
+

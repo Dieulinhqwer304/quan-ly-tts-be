@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { ReportStatus } from '../../../common/constants/status.enum';
@@ -17,7 +17,7 @@ export class Report extends BaseEntity {
   type: string; // weekly, monthly
 
   @Column()
-  period: string; // "Tuần 3 - Feb 2025"
+  period: string; // "Tuáº§n 3 - Feb 2025"
 
   @Column()
   title: string;
@@ -31,11 +31,11 @@ export class Report extends BaseEntity {
   @Column({ name: 'next_plan', type: 'text', nullable: true })
   nextPlan: string;
 
-  @Column({ name: 'submitted_at', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({ name: 'submitted_at', default: () => 'CURRENT_TIMESTAMP' })
   submittedAt: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: ReportStatus,
     default: ReportStatus.PENDING,
   })
@@ -57,3 +57,5 @@ export class Report extends BaseEntity {
   @Column({ name: 'reviewed_at', nullable: true })
   reviewedAt: Date;
 }
+
+

@@ -1,6 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MailerService } from '../../../providers/mailer/mailer.service';
 import { EmailTemplateService } from '../../system/services/email-template.service';
+import { InterviewService } from './interview.service';
+import { Interview } from '../entities/interview.entity';
+import { InterviewStatus, MailDeliveryStatus } from '../../../common/constants/status.enum';
 
 interface TemplateMailRecipient {
   email: string;
@@ -28,6 +31,27 @@ export interface BatchMailResult {
   details: MailDeliveryDetail[];
 }
 
+export interface InterviewMailPreviewItem {
+  id: string;
+  candidateId: string;
+  candidateName: string;
+  candidateEmail: string;
+  jobTitle: string;
+  interviewDate: string | null;
+  interviewTime: string | null;
+  scheduledAt: string | null;
+  interviewerName: string | null;
+  format: string;
+  location: string | null;
+  invitationMailStatus: MailDeliveryStatus;
+  invitationSentAt: Date | null;
+  invitationMailError: string | null;
+}
+
+export interface InterviewMailBatchResult extends BatchMailResult {
+  schedules: InterviewMailPreviewItem[];
+}
+
 @Injectable()
 export class BatchMailService {
   private readonly logger = new Logger(BatchMailService.name);
@@ -35,6 +59,7 @@ export class BatchMailService {
   constructor(
     private readonly mailerService: MailerService,
     private readonly templateService: EmailTemplateService,
+    private readonly interviewService: InterviewService,
   ) {}
 
   /**
@@ -138,6 +163,222 @@ export class BatchMailService {
 
     this.logger.log(`[BatchMailService] Hoàn tất! Thành công: ${results.success}, Thất bại: ${results.failed}`);
     return results;
+  }
+
+  async previewInterviewInvitations(interviewIds: string[]): Promise<{ total: number; schedules: InterviewMailPreviewItem[] }> {
+    const interviews = await this.interviewService.getInvitationTargets(interviewIds);
+
+    return {
+      total: interviews.length,
+      schedules: interviews.map((interview) => this.toInterviewMailPreview(interview)),
+    };
+  }
+
+  async sendInterviewInvitationEmails(input: {
+    interviewIds: string[];
+    subject?: string;
+    introMessage?: string;
+  }): Promise<InterviewMailBatchResult> {
+    const interviews = await this.interviewService.getInvitationTargets(input.interviewIds);
+    const results: InterviewMailBatchResult = {
+      total: interviews.length,
+      success: 0,
+      failed: 0,
+      details: [],
+      schedules: [],
+    };
+
+    for (const interview of interviews) {
+      try {
+        this.assertInterviewCanBeMailed(interview);
+        const variables = this.buildInterviewMailVariables(interview);
+        const subjectTemplate = String(input.subject || '').trim() || 'Interview invitation - {{jobTitle}}';
+        const subject = this.renderTemplate(subjectTemplate, variables);
+        const html = this.renderInterviewInvitationHtml({
+          ...variables,
+          introMessage: input.introMessage,
+        });
+
+        await this.mailerService.sendMail({
+          to: variables.email,
+          subject,
+          html,
+        });
+
+        const sentAt = new Date();
+        await this.interviewService.updateInvitationDeliveryStatus(interview.id, {
+          status: MailDeliveryStatus.SENT,
+          error: null,
+          sentAt,
+        });
+        interview.invitationMailStatus = MailDeliveryStatus.SENT;
+        interview.invitationMailError = null;
+        interview.invitationSentAt = sentAt;
+
+        results.success += 1;
+        results.details.push({ email: variables.email, status: 'sent' });
+      } catch (error) {
+        const message = this.getErrorMessage(error);
+        await this.interviewService.updateInvitationDeliveryStatus(interview.id, {
+          status: MailDeliveryStatus.FAILED,
+          error: message,
+          sentAt: null,
+        });
+        interview.invitationMailStatus = MailDeliveryStatus.FAILED;
+        interview.invitationMailError = message;
+        interview.invitationSentAt = null;
+
+        const email = interview.candidate?.email || 'unknown';
+        this.logger.error(`[BatchMailService] Interview invitation failed for ${email}: ${message}`);
+        results.failed += 1;
+        results.details.push({ email, status: 'failed', error: message });
+      }
+    }
+
+    results.schedules = interviews.map((interview) => this.toInterviewMailPreview(interview));
+    return results;
+  }
+
+  private assertInterviewCanBeMailed(interview: Interview): void {
+    if (interview.status === InterviewStatus.CANCELLED) {
+      throw new Error('Cannot send invitation for a cancelled interview');
+    }
+
+    if (!String(interview.candidate?.email || '').trim()) {
+      throw new Error('Candidate email is missing');
+    }
+  }
+
+  private buildInterviewMailVariables(interview: Interview) {
+    return {
+      email: String(interview.candidate?.email || '').trim(),
+      candidateName: interview.candidate?.fullName || 'Candidate',
+      jobTitle: interview.job?.title || 'Interview',
+      interviewDate: this.toDateOnly(interview.interviewDate) || 'TBD',
+      interviewTime: this.toDisplayTime(interview.interviewTime) || 'TBD',
+      interviewerName: interview.interviewer?.fullName || 'HR Team',
+      format: interview.format || 'online',
+      location: String(interview.location || '').trim() || 'HR will contact you with details',
+    };
+  }
+
+  private toInterviewMailPreview(interview: Interview): InterviewMailPreviewItem {
+    const interviewDate = this.toDateOnly(interview.interviewDate);
+    const interviewTime = this.toDisplayTime(interview.interviewTime);
+
+    return {
+      id: interview.id,
+      candidateId: interview.candidateId,
+      candidateName: interview.candidate?.fullName || 'Candidate',
+      candidateEmail: interview.candidate?.email || '',
+      jobTitle: interview.job?.title || 'Interview',
+      interviewDate,
+      interviewTime,
+      scheduledAt: interviewDate && interviewTime ? `${interviewDate} ${interviewTime}` : null,
+      interviewerName: interview.interviewer?.fullName || null,
+      format: interview.format,
+      location: interview.location || null,
+      invitationMailStatus: interview.invitationMailStatus ?? MailDeliveryStatus.PENDING,
+      invitationSentAt: interview.invitationSentAt ?? null,
+      invitationMailError: interview.invitationMailError ?? null,
+    };
+  }
+
+  private renderInterviewInvitationHtml(input: {
+    candidateName: string;
+    jobTitle: string;
+    interviewDate: string;
+    interviewTime: string;
+    interviewerName: string;
+    format: string;
+    location: string;
+    introMessage?: string;
+  }): string {
+    const introSection = input.introMessage?.trim()
+      ? `<p>${this.escapeHtml(input.introMessage.trim())}</p>`
+      : '<p>Your interview schedule has been arranged. Please review the details below.</p>';
+
+    return `
+      <div style="font-family:Arial,Helvetica,sans-serif;line-height:1.6;color:#1f2937">
+        <h2 style="margin-bottom:12px">Interview Invitation</h2>
+        <p>Hello <strong>${this.escapeHtml(input.candidateName)}</strong>,</p>
+        ${introSection}
+        <table style="border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:6px 12px 6px 0"><strong>Position</strong></td><td>${this.escapeHtml(input.jobTitle)}</td></tr>
+          <tr><td style="padding:6px 12px 6px 0"><strong>Date</strong></td><td>${this.escapeHtml(input.interviewDate)}</td></tr>
+          <tr><td style="padding:6px 12px 6px 0"><strong>Time</strong></td><td>${this.escapeHtml(input.interviewTime)}</td></tr>
+          <tr><td style="padding:6px 12px 6px 0"><strong>Format</strong></td><td>${this.escapeHtml(input.format)}</td></tr>
+          <tr><td style="padding:6px 12px 6px 0"><strong>Location</strong></td><td>${this.escapeHtml(input.location)}</td></tr>
+          <tr><td style="padding:6px 12px 6px 0"><strong>Interviewer</strong></td><td>${this.escapeHtml(input.interviewerName)}</td></tr>
+        </table>
+        <p>Please reply to this email if you need support or want to reschedule.</p>
+        <p>Best regards,<br/>Recruitment Team</p>
+      </div>
+    `;
+  }
+
+  private renderTemplate(template: string, values: Record<string, string>): string {
+    let rendered = template;
+
+    Object.entries(values).forEach(([key, value]) => {
+      const aliases = this.getPlaceholderAliases(key);
+      aliases.forEach((alias) => {
+        const singleBracePlaceholder = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
+        const doubleBracePlaceholder = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+        rendered = rendered.replace(singleBracePlaceholder, value).replace(doubleBracePlaceholder, value);
+      });
+    });
+
+    return rendered;
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private toDateOnly(value?: string | Date | null): string | null {
+    if (!value) {
+      return null;
+    }
+
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        return trimmed;
+      }
+
+      const parsed = new Date(trimmed);
+      if (Number.isNaN(parsed.getTime())) {
+        return null;
+      }
+
+      return parsed.toISOString().slice(0, 10);
+    }
+
+    if (Number.isNaN(value.getTime())) {
+      return null;
+    }
+
+    return value.toISOString().slice(0, 10);
+  }
+
+  private toDisplayTime(value?: string | null): string | null {
+    if (!value) {
+      return null;
+    }
+
+    const normalized = String(value).trim();
+    const match = normalized.match(/^([01]\d|2[0-3]):([0-5]\d)/);
+    if (!match) {
+      return normalized;
+    }
+
+    return `${match[1]}:${match[2]}`;
   }
 
   private getErrorMessage(error: unknown): string {

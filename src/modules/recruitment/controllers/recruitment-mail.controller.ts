@@ -5,7 +5,12 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { Roles } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
 import { RolesGuard } from '../../../common/guards/roles.guard';
-import { SendBatchMailDto, SendDirectMailDto } from '../dto/recruitment-mail.dto';
+import {
+  InterviewMailSelectionDto,
+  SendBatchMailDto,
+  SendDirectMailDto,
+  SendInterviewInvitationDto,
+} from '../dto/recruitment-mail.dto';
 
 @ApiTags('Recruitment - Emails')
 @ApiBearerAuth()
@@ -91,6 +96,22 @@ export class RecruitmentMailController {
         throw new BadRequestException(`Ngay phong van khong duoc nam trong qua khu (nguoi nhan thu ${index + 1})`);
       }
     });
+  }
+
+  @Post('interviews/preview')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Lay thong tin co ban cua lich phong van de hien thi trong tab email' })
+  @ApiBody({ type: InterviewMailSelectionDto })
+  async previewInterviewMail(@Body() dto: InterviewMailSelectionDto) {
+    return await this.batchMailService.previewInterviewInvitations(dto.interviewIds);
+  }
+
+  @Post('interviews/send')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Gui email moi phong van hang loat dua tren lich interview da tao' })
+  @ApiBody({ type: SendInterviewInvitationDto })
+  async sendInterviewInvitations(@Body() dto: SendInterviewInvitationDto) {
+    return await this.batchMailService.sendInterviewInvitationEmails(dto);
   }
 
   @Post('batch')

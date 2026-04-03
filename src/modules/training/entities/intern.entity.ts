@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany, OneToOne } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 import { BaseEntity } from '@/common/entities/base.entity';
 import { User } from '@/modules/auth/entities/user.entity';
 import { InternStage, InternStatus } from '@/common/constants/status.enum';
@@ -7,6 +7,7 @@ import { InternProgress } from './intern-progress.entity';
 import { Task } from './task.entity';
 import { Evaluation } from '@/modules/evaluation/entities/evaluation.entity';
 import { Report } from '@/modules/evaluation/entities/report.entity';
+import { ModuleAssessmentSubmission } from './module-assessment-submission.entity';
 
 @Entity('interns')
 export class Intern extends BaseEntity {
@@ -47,7 +48,7 @@ export class Intern extends BaseEntity {
   endDate: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: InternStage,
     default: InternStage.STAGE1,
   })
@@ -57,7 +58,7 @@ export class Intern extends BaseEntity {
   overallProgress: number;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: InternStatus,
     default: InternStatus.ACTIVE,
   })
@@ -74,4 +75,8 @@ export class Intern extends BaseEntity {
 
   @OneToMany(() => Report, (report) => report.intern)
   reports: Report[];
+
+  @OneToMany(() => ModuleAssessmentSubmission, (submission) => submission.intern)
+  moduleAssessmentSubmissions: ModuleAssessmentSubmission[];
 }
+

@@ -1,4 +1,4 @@
-# compiled output
+﻿# compiled output
 /dist
 /node_modules
 /build
@@ -35,12 +35,13 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
-
 # temp directory
 .temp
 .tmp
 
 # Runtime data
+/data
+/uploads
 pids
 *.pid
 *.seed

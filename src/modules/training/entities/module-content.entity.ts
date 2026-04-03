@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+﻿import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Module } from './module.entity';
 
@@ -20,9 +20,10 @@ export class ModuleContent extends BaseEntity {
   @Column({ name: 'content_url', nullable: true })
   contentUrl: string;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
   metadata: any; // {duration: "10 min", size: "5 MB", etc.}
 
   @Column({ name: 'order_index' })
   orderIndex: number;
 }
+

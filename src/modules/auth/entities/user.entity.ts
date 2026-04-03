@@ -1,4 +1,4 @@
-import { Entity, Column, OneToOne } from 'typeorm';
+﻿import { Entity, Column, OneToOne } from 'typeorm';
 import { BaseEntity } from '@/common/entities/base.entity';
 import { UserStatus, RoleName } from '@/common/constants/roles.enum';
 
@@ -20,7 +20,7 @@ export class User extends BaseEntity {
   avatarUrl: string;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: UserStatus,
     default: UserStatus.ACTIVE,
   })
@@ -36,9 +36,10 @@ export class User extends BaseEntity {
   lastLoginAt: Date;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: RoleName,
-    default: RoleName.TTS, // Tts là loại user thấp nhất mặc định
+    default: RoleName.TTS, // Tts lÃ  loáº¡i user tháº¥p nháº¥t máº·c Ä‘á»‹nh
   })
   role: RoleName;
 }
+
