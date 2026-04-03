@@ -178,6 +178,33 @@ export class CandidateService extends BaseService<Candidate> {
     return summary;
   }
 
+  async getSummaryWithFilter(params: { jobId?: string; planId?: string }): Promise<Record<string, number>> {
+    const qb = this.candidateRepository.createQueryBuilder('c').leftJoin('c.job', 'job');
+
+    if (params.jobId) {
+      qb.andWhere('c.jobId = :jobId', { jobId: params.jobId });
+    }
+
+    if (params.planId) {
+      qb.andWhere('job.recruitmentPlanId = :planId', {
+        planId: params.planId,
+      });
+    }
+
+    const rows = await qb.select('c.status', 'status').addSelect('COUNT(*)', 'count').groupBy('c.status').getRawMany();
+
+    const summary: Record<string, number> = { total: 0 };
+
+    for (const row of rows) {
+      summary[row.status] = Number(row.count);
+      summary.total += Number(row.count);
+    }
+
+    summary['cv_dat'] = (summary['shortlisted'] || 0) + (summary['cv_screened'] || 0);
+
+    return summary;
+  }
+
   async convertToIntern(candidateId: string, mentorId: string, learningPathId?: string): Promise<any> {
     if (!mentorId?.trim()) {
       throw new BadRequestException('Mentor là bắt buộc');

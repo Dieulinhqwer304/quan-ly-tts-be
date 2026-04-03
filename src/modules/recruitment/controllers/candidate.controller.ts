@@ -215,12 +215,23 @@ export class CandidateController {
     };
   }
 
+  // @Get('summary')
+  // @ApiBearerAuth()
+  // @UseGuards(JwtAuthGuard)
+  // @ApiOperation({ summary: 'Lấy số lượng ứng viên theo từng trạng thái (dùng cho tab badge)' })
+  // getSummary() {
+  //   return this.service.getSummary();
+  // }
+
   @Get('summary')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: 'Lấy số lượng ứng viên theo từng trạng thái (dùng cho tab badge)' })
-  getSummary() {
-    return this.service.getSummary();
+  @ApiOperation({ summary: 'Lấy số lượng ứng viên theo từng trạng thái (có filter job/plan)' })
+  getSummary(@Query() query: any) {
+    return this.service.getSummaryWithFilter({
+      jobId: query.jobId,
+      planId: query.planId,
+    });
   }
 
   @Get(':id')
