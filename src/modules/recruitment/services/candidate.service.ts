@@ -41,6 +41,7 @@ export class CandidateService extends BaseService<Candidate> {
     pageSize?: number;
     jobId?: string;
     planId?: string;
+    department?: string;
   }): Promise<{ data: Candidate[]; totalRows: number; page: number; pageSize: number }> {
     const page = Number.isFinite(params.page) && (params.page as number) > 0 ? (params.page as number) : 1;
     const pageSize =
@@ -53,6 +54,13 @@ export class CandidateService extends BaseService<Candidate> {
       .leftJoinAndSelect('candidate.job', 'job')
       .leftJoinAndSelect('candidate.user', 'user')
       .orderBy('candidate.createdAt', 'DESC');
+
+    if (params['department']) {
+      queryBuilder.andWhere('job.department = :department', {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        department: params['department'],
+      });
+    }
 
     if (params['jobId']) {
       queryBuilder.andWhere('candidate.jobId = :jobId', { jobId: params['jobId'] });

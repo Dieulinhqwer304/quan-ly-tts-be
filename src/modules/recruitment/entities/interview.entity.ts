@@ -7,55 +7,70 @@ import { JobPosition } from './job-position.entity';
 
 @Entity('interviews')
 export class Interview extends BaseEntity {
-  @ManyToOne(() => Candidate, (candidate) => candidate.interviews)
-  @JoinColumn({ name: 'candidate_id' })
-  candidate: Candidate;
-
   @Column({ name: 'candidate_id' })
-  candidateId: string;
+  candidateId!: string;
+
+  @ManyToOne(() => Candidate, (c) => c.interviews, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'candidate_id' })
+  candidate!: Candidate;
+
+  @Column({ type: 'timestamp' })
+  start!: Date;
+
+  @Column({ type: 'timestamp' })
+  end!: Date;
+
+  @Column({ nullable: true })
+  type!: string; // Online / Offline
+
+  @Column({ nullable: true })
+  meetLink!: string;
+
+  @Column({ type: 'text', nullable: true })
+  note!: string;
 
   @ManyToOne(() => JobPosition)
   @JoinColumn({ name: 'job_id' })
-  job: JobPosition;
+  job!: JobPosition;
 
   @Column({ name: 'job_id' })
-  jobId: string;
+  jobId!: string;
 
   @Column({ name: 'interview_date', type: 'date' })
-  interviewDate: Date;
+  interviewDate!: Date;
 
   @Column({ name: 'interview_time', type: 'time' })
-  interviewTime: string;
+  interviewTime!: string;
 
   @Column({ name: 'duration_minutes', default: 45 })
-  durationMinutes: number;
+  durationMinutes!: number;
 
   @Column()
-  format: string; // online, in_person
+  format!: string; // online, in_person
 
   @Column({ type: 'text', nullable: true })
-  location: string;
+  location!: string;
 
   @ManyToOne(() => User)
   @JoinColumn({ name: 'interviewer_id' })
-  interviewer: User;
+  interviewer!: User;
 
   @Column({ name: 'interviewer_id', nullable: true })
-  interviewerId: string;
+  interviewerId!: string;
 
   @Column({
     type: 'enum',
     enum: InterviewStatus,
     default: InterviewStatus.SCHEDULED,
   })
-  status: InterviewStatus;
+  status!: InterviewStatus;
 
   @Column({ nullable: true })
-  result: string; // passed, failed
+  result!: string; // passed, failed
 
   @Column({ type: 'text', nullable: true })
-  notes: string;
+  notes!: string;
 
   @Column({ type: 'text', nullable: true })
-  feedback: string;
+  feedback!: string;
 }

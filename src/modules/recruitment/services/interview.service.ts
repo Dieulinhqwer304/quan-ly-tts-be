@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
@@ -17,6 +17,22 @@ export class InterviewService extends BaseService<Interview> {
   }
 
   async create(dto: any): Promise<Interview> {
+    if (dto.format === 'online' && !dto.meetLink) {
+      throw new BadRequestException('Phỏng vấn online cần link meet');
+    }
+
+    if (dto.format === 'in_person' && !dto.location) {
+      throw new BadRequestException('Phỏng vấn offline cần địa điểm');
+    }
+
+    const start = new Date(dto.start);
+    const end = new Date(dto.end);
+
+    const isConflict = await this.isConflict(start, end);
+    if (isConflict) {
+      throw new BadRequestException('Khung giờ đã có lịch phỏng vấn');
+    }
+
     const interview = await super.create(dto);
 
     // Automatically update candidate status when interview is scheduled
@@ -68,5 +84,26 @@ export class InterviewService extends BaseService<Interview> {
     }
 
     return { interviews, schedule };
+  }
+
+  private async isConflict(start: Date, end: Date) {
+    const count = await this.interviewRepository
+      .createQueryBuilder('i')
+      .where('i.start < :end AND i.end > :start', { start, end })
+      .getCount();
+
+    return count > 0;
+  }
+
+  async update(id: string, dto: any) {
+    if (dto.format === 'online' && !dto.meetLink) {
+      throw new BadRequestException('Phỏng vấn online cần link meet');
+    }
+
+    if (dto.format === 'in_person' && !dto.location) {
+      throw new BadRequestException('Phỏng vấn offline cần địa điểm');
+    }
+
+    return super.update(id, dto);
   }
 }

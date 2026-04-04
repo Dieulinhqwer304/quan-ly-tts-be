@@ -177,7 +177,7 @@ export class CandidateController {
     const q = typeof query.q === 'string' ? query.q : undefined;
     const page = Number.parseInt(String(query.page || '1'), 10);
     const pageSize = Number.parseInt(String(query.pageSize || '10'), 10);
-
+    department: query.department;
     const {
       data,
       totalRows,
@@ -190,6 +190,7 @@ export class CandidateController {
       pageSize,
       jobId: query.jobId,
       planId: query.planId,
+      department: query.department
     });
 
     const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
