@@ -1,8 +1,9 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { LearningPath } from './learning-path.entity';
 import { ModuleContent } from './module-content.entity';
 import { Quiz } from './quiz.entity';
+import { ModuleFinalTest } from './module-final-test.entity';
 
 @Entity('modules')
 export class Module extends BaseEntity {
@@ -36,4 +37,7 @@ export class Module extends BaseEntity {
 
   @OneToMany(() => Quiz, (quiz) => quiz.module)
   quizzes: Quiz[];
+
+  @OneToOne(() => ModuleFinalTest, (finalTest) => finalTest.module)
+  finalTest: ModuleFinalTest | null;
 }

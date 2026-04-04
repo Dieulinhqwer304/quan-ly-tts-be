@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Evaluation } from '../entities/evaluation.entity';
 import { CreateEvaluationDto, UpdateEvaluationDto } from '../dto/evaluation.dto';
@@ -16,13 +16,15 @@ export class EvaluationService extends BaseService<Evaluation> {
 
   // Logic tính điểm overallScore tự động
   async create(data: CreateEvaluationDto): Promise<Evaluation> {
+    const normalizedType = this.normalizePhaseType(data.type);
     const overallScore =
       data.overallScore !== undefined && data.overallScore !== null ? Number(data.overallScore) : this.calculateOverallScore(data);
-    const existingEvaluation = await this.findLatestByInternAndType(data.internId, data.type);
+    const existingEvaluation = await this.findLatestByInternAndType(data.internId, normalizedType);
 
     if (existingEvaluation) {
       Object.assign(existingEvaluation, {
         ...data,
+        type: normalizedType,
         overallScore,
         status: data.status ?? existingEvaluation.status ?? 'completed',
       });
@@ -32,6 +34,7 @@ export class EvaluationService extends BaseService<Evaluation> {
 
     return super.create({
       ...data,
+      type: normalizedType,
       overallScore,
       status: data.status ?? 'completed',
     } as any);
@@ -70,9 +73,11 @@ export class EvaluationService extends BaseService<Evaluation> {
     const phaseMap = new Map<string, Evaluation>();
 
     evaluations.forEach((evaluation) => {
-      const existing = phaseMap.get(evaluation.type);
+      const normalizedType = this.normalizePhaseType(evaluation.type);
+      evaluation.type = normalizedType;
+      const existing = phaseMap.get(normalizedType);
       if (!existing || this.shouldReplacePhaseEvaluation(existing, evaluation)) {
-        phaseMap.set(evaluation.type, evaluation);
+        phaseMap.set(normalizedType, evaluation);
       }
     });
 
@@ -82,8 +87,10 @@ export class EvaluationService extends BaseService<Evaluation> {
   }
 
   private async findLatestByInternAndType(internId: string, type: string): Promise<Evaluation | null> {
+    const aliases = this.getPhaseTypeAliases(type);
+
     return this.evaluationRepository.findOne({
-      where: { internId, type },
+      where: { internId, type: In(aliases) },
       order: { updatedAt: 'DESC' },
     });
   }
@@ -108,6 +115,44 @@ export class EvaluationService extends BaseService<Evaluation> {
     };
 
     return orderMap[type] ?? Number.MAX_SAFE_INTEGER;
+  }
+
+  private normalizePhaseType(type: string): string {
+    const normalized = String(type || '')
+      .trim()
+      .toLowerCase();
+
+    if (['probation', 'phase1', 'phase_1', 'trial', 'gd1', 'giai-doan-1'].includes(normalized)) {
+      return 'Probation';
+    }
+
+    if (['mid-term', 'midterm', 'phase2', 'phase_2', 'project', 'gd2', 'giai-doan-2'].includes(normalized)) {
+      return 'Mid-term';
+    }
+
+    if (['final', 'final-term', 'phase3', 'phase_3', 'gd-cuoi', 'giai-doan-cuoi'].includes(normalized)) {
+      return 'Final';
+    }
+
+    return type;
+  }
+
+  private getPhaseTypeAliases(type: string): string[] {
+    const normalizedType = this.normalizePhaseType(type);
+
+    if (normalizedType === 'Probation') {
+      return ['Probation', 'phase1'];
+    }
+
+    if (normalizedType === 'Mid-term') {
+      return ['Mid-term', 'phase2'];
+    }
+
+    if (normalizedType === 'Final') {
+      return ['Final', 'final'];
+    }
+
+    return [type];
   }
 
   private calculateOverallScore(data: any): number {
