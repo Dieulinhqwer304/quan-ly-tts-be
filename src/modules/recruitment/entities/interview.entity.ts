@@ -23,8 +23,8 @@ export class Interview extends BaseEntity {
   @Column({ nullable: true })
   type!: string; // Online / Offline
 
-  @Column({ nullable: true })
-  meetLink!: string;
+  @Column({ type: 'text', nullable: true })
+  infoMeeting!: string;
 
   @Column({ type: 'text', nullable: true })
   note!: string;
@@ -47,9 +47,6 @@ export class Interview extends BaseEntity {
 
   @Column()
   format!: string; // online, in_person
-
-  @Column({ type: 'text', nullable: true })
-  location!: string;
 
   @ManyToOne(() => User)
   @JoinColumn({ name: 'interviewer_id' })

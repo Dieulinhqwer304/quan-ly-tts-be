@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
@@ -17,12 +17,8 @@ export class InterviewService extends BaseService<Interview> {
   }
 
   async create(dto: any): Promise<Interview> {
-    if (dto.format === 'online' && !dto.meetLink) {
-      throw new BadRequestException('Phỏng vấn online cần link meet');
-    }
-
-    if (dto.format === 'in_person' && !dto.location) {
-      throw new BadRequestException('Phỏng vấn offline cần địa điểm');
+    if (!dto.infoMeeting) {
+      throw new BadRequestException('Vui lòng nhập thông tin buổi phỏng vấn');
     }
 
     const start = new Date(dto.start);
@@ -33,7 +29,10 @@ export class InterviewService extends BaseService<Interview> {
       throw new BadRequestException('Khung giờ đã có lịch phỏng vấn');
     }
 
-    const interview = await super.create(dto);
+    const interview = await super.create({
+      ...dto,
+      format: dto.format || 'in_person',
+    });
 
     // Automatically update candidate status when interview is scheduled
     if (dto.candidateId) {
@@ -96,12 +95,33 @@ export class InterviewService extends BaseService<Interview> {
   }
 
   async update(id: string, dto: any) {
-    if (dto.format === 'online' && !dto.meetLink) {
-      throw new BadRequestException('Phỏng vấn online cần link meet');
+    const old = await this.findOne(id);
+
+    if (!old) {
+      throw new NotFoundException('Interview not found');
     }
 
-    if (dto.format === 'in_person' && !dto.location) {
-      throw new BadRequestException('Phỏng vấn offline cần địa điểm');
+    if (!dto.infoMeeting) {
+      throw new BadRequestException('Vui lòng nhập thông tin buổi phỏng vấn');
+    }
+
+    const start = new Date(dto.start);
+    const end = new Date(dto.end);
+
+    const conflict = await this.interviewRepository
+      .createQueryBuilder('i')
+      .where('i.id != :id', { id })
+      .andWhere('i.start < :end AND i.end > :start', { start, end })
+      .getCount();
+
+    if (conflict > 0) {
+      throw new BadRequestException('Khung giờ đã có lịch');
+    }
+
+    if (dto.candidateId && dto.candidateId !== old.candidateId) {
+      await this.candidateService.updateStatus(old.candidateId, CandidateStatus.SHORTLISTED);
+
+      await this.candidateService.updateStatus(dto.candidateId, CandidateStatus.INTERVIEW_SCHEDULED);
     }
 
     return super.update(id, dto);
