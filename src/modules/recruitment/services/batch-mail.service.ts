@@ -1,6 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MailerService } from '../../../providers/mailer/mailer.service';
 import { EmailTemplateService } from '../../system/services/email-template.service';
+import { InterviewStatus } from '@/common/constants/status.enum';
+import { Interview } from '../entities/interview.entity';
+import { randomUUID } from 'crypto';
 
 interface TemplateMailRecipient {
   email: string;
@@ -153,7 +156,10 @@ export class BatchMailService {
   }
 
   private getPlaceholderAliases(key: string): string[] {
-    const snakeCase = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/\s+/g, '_').toLowerCase();
+    const snakeCase = key
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/\s+/g, '_')
+      .toLowerCase();
     const pascalCase = key.charAt(0).toUpperCase() + key.slice(1);
     const titleSnakeCase = snakeCase
       .split('_')
@@ -161,5 +167,71 @@ export class BatchMailService {
       .join('_');
 
     return Array.from(new Set([key, snakeCase, pascalCase, titleSnakeCase]));
+  }
+
+  async sendInviteWithTransaction(
+    subject: string,
+    recipients: DirectMailRecipient[],
+    dataSource: any,
+  ): Promise<BatchMailResult> {
+    return await dataSource.transaction(async (manager) => {
+      const results: BatchMailResult = {
+        total: recipients.length,
+        success: 0,
+        failed: 0,
+        details: [],
+      };
+
+      for (const recipient of recipients) {
+        try {
+          if (!recipient.interviewId) {
+            throw new Error(`Missing interviewId for ${recipient.email}`);
+          }
+
+          const token = randomUUID();
+
+          await manager.update(
+            Interview,
+            { id: recipient.interviewId },
+            {
+              status: InterviewStatus.SENT_MAIL,
+              actionToken: token,
+              tokenUsed: false,
+            },
+          );
+
+          let renderedSubject = subject;
+          let renderedBody = recipient.htmlBody.replace('{Token}', token);
+
+          Object.entries(recipient).forEach(([key, value]) => {
+            if (key === 'email' || key === 'htmlBody' || typeof value !== 'string') return;
+
+            const aliases = this.getPlaceholderAliases(key);
+
+            aliases.forEach((alias) => {
+              const singleBrace = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
+              const doubleBrace = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+
+              renderedBody = renderedBody.replace(singleBrace, value).replace(doubleBrace, value);
+
+              renderedSubject = renderedSubject.replace(singleBrace, value).replace(doubleBrace, value);
+            });
+          });
+
+          await this.mailerService.sendMail({
+            to: recipient.email,
+            subject: renderedSubject,
+            html: renderedBody,
+          });
+
+          results.success++;
+          results.details.push({ email: recipient.email, status: 'sent' });
+        } catch (error) {
+          throw new Error(`Fail at ${recipient.email}: ${this.getErrorMessage(error)}`);
+        }
+      }
+
+      return results;
+    });
   }
 }

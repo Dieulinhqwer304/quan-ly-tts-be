@@ -70,4 +70,10 @@ export class Interview extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   feedback!: string;
+
+  @Column({ name: 'action_token', nullable: true })
+  actionToken!: string;
+
+  @Column({ name: 'token_used', default: false })
+  tokenUsed!: boolean;
 }

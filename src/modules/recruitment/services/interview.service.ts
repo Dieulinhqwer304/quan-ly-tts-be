@@ -4,7 +4,8 @@ import { Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Interview } from '../entities/interview.entity';
 import { CandidateService } from './candidate.service';
-import { CandidateStatus } from '../../../common/constants/status.enum';
+import { CandidateStatus, InterviewStatus } from '../../../common/constants/status.enum';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class InterviewService extends BaseService<Interview> {
@@ -125,5 +126,67 @@ export class InterviewService extends BaseService<Interview> {
     }
 
     return super.update(id, dto);
+  }
+
+  async updateStatusPublic(id: string, status: InterviewStatus) {
+    const interview = await this.findOne(id);
+
+    if (!interview) {
+      throw new NotFoundException('Interview not found');
+    }
+
+    interview.status = status;
+    await this.interviewRepository.save(interview);
+
+    return interview;
+  }
+
+  async generateActionToken(interviewId: string) {
+    const interview = await this.findOne(interviewId);
+
+    if (!interview) {
+      throw new NotFoundException('Interview not found');
+    }
+
+    const token = randomUUID();
+
+    interview.actionToken = token;
+    interview.tokenUsed = false;
+
+    await this.interviewRepository.save(interview);
+
+    return token;
+  }
+
+  async handleTokenAction(token: string, status: InterviewStatus) {
+    const interview = await this.interviewRepository.findOne({
+      where: { actionToken: token },
+    });
+
+    if (!interview) {
+      throw new NotFoundException('Token không hợp lệ');
+    }
+
+    if (interview.tokenUsed) {
+      throw new BadRequestException('Link đã được sử dụng');
+    }
+
+    interview.status = status;
+    interview.tokenUsed = true;
+
+    await this.interviewRepository.save(interview);
+
+    return interview;
+  }
+  async updateStatus(id: string, status: InterviewStatus) {
+    const interview = await this.findOne(id);
+
+    if (!interview) {
+      throw new NotFoundException('Interview not found');
+    }
+
+    interview.status = status;
+
+    return this.interviewRepository.save(interview);
   }
 }

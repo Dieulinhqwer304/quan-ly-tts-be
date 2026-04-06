@@ -3,26 +3,30 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InterviewService } from '../services/interview.service';
 import { CreateInterviewDto, UpdateInterviewDto, CreateBatchInterviewDto } from '../dto/interview.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
-
+import { InterviewStatus } from '@/common/constants/status.enum';
+import { Res } from '@nestjs/common';
+import { Response } from 'express';
+import { Public } from '@/common/decorators/public.decorator';
 @ApiTags('Recruitment - Interviews')
-@ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('interviews')
 export class InterviewController {
   constructor(private readonly service: InterviewService) {}
 
+  @UseGuards(JwtAuthGuard)
   @Post()
   @ApiOperation({ summary: 'Lên lịch phỏng vấn mới' })
   create(@Body() dto: CreateInterviewDto) {
     return this.service.create(dto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('batch')
   @ApiOperation({ summary: 'Tạo hàng loạt lịch phỏng vấn với tự động chia giờ' })
   createBatch(@Body() dto: CreateBatchInterviewDto) {
     return this.service.createBatch(dto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách các buổi phỏng vấn' })
   async findAll(@Query() query: any) {
@@ -45,21 +49,52 @@ export class InterviewController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết buổi phỏng vấn' })
   findOne(@Param('id') id: string) {
     return this.service.findOne(id, { relations: ['candidate', 'job', 'interviewer'] });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật kết quả phỏng vấn' })
   update(@Param('id') id: string, @Body() dto: UpdateInterviewDto) {
     return this.service.update(id, dto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Hủy buổi phỏng vấn' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);
+  }
+
+  @Get('confirm')
+  async confirmInterview(@Query('token') token: string, @Res() res: Response) {
+    await this.service.handleTokenAction(token, InterviewStatus.COMPLETED);
+
+    return res.send(`<h2>Xác nhận tham gia phỏng vấn thành công</h2>`);
+  }
+
+  @Public()
+  @Get('reject')
+  async rejectInterview(@Query('token') token: string, @Res() res: Response) {
+    await this.service.handleTokenAction(token, InterviewStatus.CANCELLED);
+
+    return res.send(`<h2>Từ chối tham gia phỏng vấn thành công</h2>`);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/generate-token')
+  @UseGuards(JwtAuthGuard)
+  async generateToken(@Param('id') id: string) {
+    return this.service.generateActionToken(id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/status')
+  async updateStatus(@Param('id') id: string, @Body() body: { status: InterviewStatus }) {
+    return this.service.updateStatus(id, body.status);
   }
 }

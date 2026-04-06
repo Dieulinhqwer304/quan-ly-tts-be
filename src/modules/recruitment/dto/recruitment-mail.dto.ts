@@ -31,35 +31,37 @@ export class DirectMailRecipientDto extends BatchMailRecipientDto {
   @IsNotEmpty()
   htmlBody: string;
 
-  @ApiPropertyOptional({ example: 'Nguyen Van A' })
   @IsOptional()
   @IsString()
   candidateName?: string;
 
-  @ApiPropertyOptional({ example: 'Business Analyst' })
   @IsOptional()
   @IsString()
   role?: string;
 
-  @ApiPropertyOptional({ example: 'IT Department' })
   @IsOptional()
-  @IsString()
   department?: string;
 
-  @ApiPropertyOptional({ example: '25/02/2025' })
   @IsOptional()
-  @IsString()
-  interviewDate?: string;
+  interviewDate?: any;
 
-  @ApiPropertyOptional({ example: 'https://meet.google.com/abc-defg-hij' })
   @IsOptional()
-  @IsString()
-  locationLink?: string;
+  locationLink?: any;
 
-  @ApiPropertyOptional({ example: 'Tran Van B' })
   @IsOptional()
-  @IsString()
-  interviewerName?: string;
+  interviewerName?: any;
+
+  @IsOptional()
+  duration?: any;
+
+  @IsOptional()
+  format?: any;
+
+  @IsOptional()
+  interviewId?: any;
+
+  @IsOptional()
+  candidateId?: any;
 }
 
 export class SendBatchMailDto {
