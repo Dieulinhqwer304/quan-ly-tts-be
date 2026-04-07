@@ -1,13 +1,15 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOneOptions, Repository } from 'typeorm';
 import { BaseService } from '../../../common/services/base.service';
 import { Intern } from '../entities/intern.entity';
 import { InternProgress } from '../entities/intern-progress.entity';
-import { CreateInternDto } from '../dto/intern.dto';
+import { CreateInternDto, MentorUpdateInternDto } from '../dto/intern.dto';
 import { LearningPath } from '../entities/learning-path.entity';
 import { Module as TrainingModule } from '../entities/module.entity';
 import { UpdateInternDto } from '../dto/intern.dto';
+
+type MentorManagedInternUpdate = Pick<UpdateInternDto, 'learningPathId' | 'startDate' | 'endDate' | 'status'>;
 
 @Injectable()
 export class InternService extends BaseService<Intern> {
@@ -22,6 +24,28 @@ export class InternService extends BaseService<Intern> {
     private readonly moduleRepository: Repository<TrainingModule>,
   ) {
     super(internRepository);
+  }
+
+  private normalizeDateValue(value?: string | Date | null): string | undefined {
+    if (!value) {
+      return undefined;
+    }
+
+    if (value instanceof Date) {
+      return value.toISOString().slice(0, 10);
+    }
+
+    return String(value).slice(0, 10);
+  }
+
+  private validateInternshipPeriod(startDate?: string, endDate?: string): void {
+    if (!startDate || !endDate) {
+      return;
+    }
+
+    if (new Date(startDate).getTime() > new Date(endDate).getTime()) {
+      throw new BadRequestException('Internship start date must be before or equal to end date');
+    }
   }
 
   private async resolveTrack(learningPathId?: string, track?: string | null): Promise<string | null> {
@@ -100,6 +124,59 @@ export class InternService extends BaseService<Intern> {
     }
 
     return intern;
+  }
+
+  async findOneForMentor(id: string, mentorUserId: string, options?: FindOneOptions<Intern>): Promise<Intern> {
+    const intern = await this.internRepository.findOne({
+      ...options,
+      where: [{ id, mentorId: mentorUserId }, { code: id, mentorId: mentorUserId }] as any,
+    });
+
+    if (intern) {
+      return intern;
+    }
+
+    const existingIntern = await this.internRepository.findOne({
+      where: [{ id }, { code: id }] as any,
+    });
+
+    if (existingIntern) {
+      throw new ForbiddenException('You do not have permission to manage this intern');
+    }
+
+    throw new NotFoundException(`Resource with ID ${id} not found`);
+  }
+
+  async updateMentorManagedFields(id: string, mentorUserId: string, data: MentorUpdateInternDto): Promise<Intern> {
+    const patch: MentorManagedInternUpdate = {};
+
+    if (data.learningPathId !== undefined) {
+      patch.learningPathId = data.learningPathId;
+    }
+
+    if (data.status !== undefined) {
+      patch.status = data.status;
+    }
+
+    if (data.startDate !== undefined) {
+      patch.startDate = data.startDate;
+    }
+
+    if (data.endDate !== undefined) {
+      patch.endDate = data.endDate;
+    }
+
+    if (!Object.keys(patch).length) {
+      throw new BadRequestException('No mentor-managed fields provided');
+    }
+
+    const currentIntern = await this.findOneForMentor(id, mentorUserId);
+    const startDate = patch.startDate ?? this.normalizeDateValue(currentIntern.startDate);
+    const endDate = patch.endDate ?? this.normalizeDateValue(currentIntern.endDate);
+
+    this.validateInternshipPeriod(startDate, endDate);
+
+    return this.update(currentIntern.id, patch);
   }
 
   async findByCandidateId(candidateId: string): Promise<Intern | null> {

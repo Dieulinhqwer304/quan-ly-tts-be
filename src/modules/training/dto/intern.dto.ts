@@ -96,3 +96,25 @@ export class UpdateInternDto {
   @IsOptional()
   status?: InternStatus;
 }
+
+export class MentorUpdateInternDto {
+  @ApiProperty({ required: false })
+  @IsUUID()
+  @IsOptional()
+  learningPathId?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  startDate?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  endDate?: string;
+
+  @ApiProperty({ enum: InternStatus, required: false })
+  @IsEnum(InternStatus)
+  @IsOptional()
+  status?: InternStatus;
+}

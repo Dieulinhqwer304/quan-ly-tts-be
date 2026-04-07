@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ForbiddenException, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
-import { CreateInternDto, UpdateInternDto } from '../dto/intern.dto';
+import { CreateInternDto, MentorUpdateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
@@ -12,6 +12,30 @@ import { RoleName } from '../../../common/constants/roles.enum';
 @Controller('interns')
 export class InternController {
   constructor(private readonly service: InternService) {}
+
+  private getLatestProgress(intern: any) {
+    return [...(intern?.progress || [])].sort((left: any, right: any) => {
+      const rightTime = new Date(right?.updatedAt || right?.createdAt || 0).getTime();
+      const leftTime = new Date(left?.updatedAt || left?.createdAt || 0).getTime();
+      return rightTime - leftTime;
+    })[0];
+  }
+
+  private toInternResponse(intern: any) {
+    const latestProgress = this.getLatestProgress(intern);
+    const normalizedStatus = String(intern?.status || '');
+
+    return {
+      ...intern,
+      name: intern.user?.fullName,
+      fullName: intern.user?.fullName,
+      email: intern.user?.email,
+      mentorName: intern.mentor?.fullName || 'N/A',
+      status: normalizedStatus ? normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1) : normalizedStatus,
+      learningPathId: latestProgress?.learningPathId,
+      learningPath: latestProgress?.learningPath,
+    };
+  }
 
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin cá nhân của TTS đang đăng nhập' })
@@ -55,16 +79,7 @@ export class InternController {
       relations: ['user', 'mentor', 'candidate', 'evaluations', 'progress', 'progress.learningPath'],
     });
     return {
-      hits: data.map((intern) => ({
-        ...intern,
-        name: intern.user?.fullName, // UI expects 'name'
-        fullName: intern.user?.fullName,
-        email: intern.user?.email,
-        mentorName: intern.mentor?.fullName || 'N/A',
-        status: intern.status.charAt(0).toUpperCase() + intern.status.slice(1), // active -> Active
-        learningPathId: intern.progress?.[0]?.learningPathId,
-        learningPath: intern.progress?.[0]?.learningPath,
-      })),
+      hits: data.map((intern) => this.toInternResponse(intern)),
       pagination: {
         totalRows: data.length,
         totalPages: 1,
@@ -74,25 +89,65 @@ export class InternController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết thực tập sinh' })
-  async findOne(@Param('id') id: string) {
-    try {
-      return await this.service.findOne(id, {
+  async findOne(@Param('id') id: string, @CurrentUser() user: { id: string; role?: string }) {
+    const currentRole = String(user?.role || '').toLowerCase();
+
+    if (currentRole === RoleName.MENTOR) {
+      const scopedIntern = await this.service.findOneForMentor(id, user.id, {
         relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
       });
+
+      return this.toInternResponse(scopedIntern);
+    }
+
+    try {
+      const intern = await this.service.findOne(id, {
+        relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
+      });
+      return this.toInternResponse(intern);
     } catch (e) {
       // Nếu không tìm thấy bằng ID, thử tìm bằng code
       const intern = await this.service.findAll({
         where: { code: id },
         relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
       });
-      if (intern.length > 0) return intern[0];
+      if (intern.length > 0) return this.toInternResponse(intern[0]);
       throw e;
     }
   }
 
+  @Patch(':id/mentor-management')
+  @ApiOperation({ summary: 'Mentor updates allowed intern fields' })
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
+  async updateByMentor(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role?: string },
+    @Body() dto: MentorUpdateInternDto,
+  ) {
+    const currentRole = String(user?.role || '').toLowerCase();
+
+    if (currentRole !== RoleName.MENTOR) {
+      throw new ForbiddenException('Only mentors can use this endpoint');
+    }
+
+    await this.service.updateMentorManagedFields(id, user.id, dto);
+
+    const intern = await this.service.findOneForMentor(id, user.id, {
+      relations: ['user', 'mentor', 'candidate', 'tasks', 'reports', 'progress', 'progress.learningPath'],
+    });
+
+    return this.toInternResponse(intern);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật thông tin/tiến độ thực tập sinh' })
-  update(@Param('id') id: string, @Body() dto: UpdateInternDto) {
+  update(@Param('id') id: string, @CurrentUser() user: { id: string; role?: string }, @Body() dto: UpdateInternDto) {
+    const currentRole = String(user?.role || '').toLowerCase();
+
+    if (currentRole === RoleName.MENTOR) {
+      throw new ForbiddenException('Mentors must use the scoped management endpoint');
+    }
+
     return this.service.update(id, dto);
   }
 
