@@ -49,6 +49,55 @@ export class InterviewController {
     };
   }
 
+  @Public()
+  @Get('confirm')
+  async confirmInterview(@Query('token') token: string, @Res() res: Response) {
+    const result = await this.service.handleTokenAction(token, InterviewStatus.COMPLETED);
+    const message = result.success ? 'Xác nhận tham gia phỏng vấn thành công' : result.message;
+    return res.send(`
+        <html>
+          <body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif">
+            <div style="text-align:center">
+              <h2>${message}</h2>
+              <p>Tab sẽ tự đóng trong vài giây...</p>
+            </div>
+
+            <script>
+              setTimeout(() => {
+                window.open('', '_self');
+                window.close();
+              }, 5000);
+            </script>
+          </body>
+        </html>
+        `);
+  }
+
+  @Public()
+  @Get('reject')
+  async rejectInterview(@Query('token') token: string, @Res() res: Response) {
+    const result = await this.service.handleTokenAction(token, InterviewStatus.CANCELLED);
+    const message = result.success ? 'Từ chối tham gia phỏng vấn thành công' : result.message;
+
+    return res.send(`
+    <html>
+      <body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif">
+        <div style="text-align:center">
+          <h2>${message}</h2>
+          <p>Tab sẽ tự đóng trong vài giây...</p>
+        </div>
+
+        <script>
+          setTimeout(() => {
+            window.open('', '_self');
+            window.close();
+          }, 5000);
+        </script>
+      </body>
+    </html>
+    `);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết buổi phỏng vấn' })
@@ -68,21 +117,6 @@ export class InterviewController {
   @ApiOperation({ summary: 'Hủy buổi phỏng vấn' })
   remove(@Param('id') id: string) {
     return this.service.remove(id);
-  }
-
-  @Get('confirm')
-  async confirmInterview(@Query('token') token: string, @Res() res: Response) {
-    await this.service.handleTokenAction(token, InterviewStatus.COMPLETED);
-
-    return res.send(`<h2>Xác nhận tham gia phỏng vấn thành công</h2>`);
-  }
-
-  @Public()
-  @Get('reject')
-  async rejectInterview(@Query('token') token: string, @Res() res: Response) {
-    await this.service.handleTokenAction(token, InterviewStatus.CANCELLED);
-
-    return res.send(`<h2>Từ chối tham gia phỏng vấn thành công</h2>`);
   }
 
   @UseGuards(JwtAuthGuard)

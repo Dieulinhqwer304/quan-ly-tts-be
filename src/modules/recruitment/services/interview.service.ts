@@ -164,11 +164,11 @@ export class InterviewService extends BaseService<Interview> {
     });
 
     if (!interview) {
-      throw new NotFoundException('Token không hợp lệ');
+      return { success: false, message: 'Token không hợp lệ' };
     }
 
     if (interview.tokenUsed) {
-      throw new BadRequestException('Link đã được sử dụng');
+      return { success: false, message: 'Link đã được sử dụng' };
     }
 
     interview.status = status;
@@ -176,8 +176,9 @@ export class InterviewService extends BaseService<Interview> {
 
     await this.interviewRepository.save(interview);
 
-    return interview;
+    return { success: true, message: 'Thành công' };
   }
+  
   async updateStatus(id: string, status: InterviewStatus) {
     const interview = await this.findOne(id);
 

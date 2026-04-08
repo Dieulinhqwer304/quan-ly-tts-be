@@ -30,7 +30,6 @@ export enum CandidateStatus {
 
 export enum InterviewStatus {
   SCHEDULED = 'scheduled',
-  SENT_MAIL = 'sent_mail',
   COMPLETED = 'completed',
   CANCELLED = 'cancelled',
   RESCHEDULED = 'rescheduled',

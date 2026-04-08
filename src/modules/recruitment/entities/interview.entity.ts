@@ -62,6 +62,9 @@ export class Interview extends BaseEntity {
   })
   status!: InterviewStatus;
 
+  @Column({ name: 'is_sent', default: false })
+  isSent!: boolean;
+
   @Column({ nullable: true })
   result!: string; // passed, failed
 

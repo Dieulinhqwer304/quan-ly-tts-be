@@ -194,17 +194,19 @@ export class BatchMailService {
             Interview,
             { id: recipient.interviewId },
             {
-              status: InterviewStatus.SENT_MAIL,
+              isSent: true,
               actionToken: token,
               tokenUsed: false,
             },
           );
 
           let renderedSubject = subject;
-          let renderedBody = recipient.htmlBody.replace('{Token}', token);
+          let renderedBody = recipient.htmlBody;
 
           Object.entries(recipient).forEach(([key, value]) => {
-            if (key === 'email' || key === 'htmlBody' || typeof value !== 'string') return;
+            if (key === 'email' || key === 'htmlBody' || key === 'interviewId' || typeof value !== 'string') {
+              return;
+            }
 
             const aliases = this.getPlaceholderAliases(key);
 
@@ -217,6 +219,8 @@ export class BatchMailService {
               renderedSubject = renderedSubject.replace(singleBrace, value).replace(doubleBrace, value);
             });
           });
+
+          renderedBody = renderedBody.replace(/\{Token\}/g, token);
 
           await this.mailerService.sendMail({
             to: recipient.email,

@@ -1,4 +1,4 @@
 import { SetMetadata } from '@nestjs/common';
+import { IS_PUBLIC_KEY } from '../constants/app.constant';
 
-export const IS_PUBLIC_KEY = 'isPublicKey_11111';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
