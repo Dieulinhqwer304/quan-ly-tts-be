@@ -169,7 +169,7 @@ export class ApprovalService extends BaseService<Approval> {
         });
       } else if (data.status === 'Adjusting') {
         await this.planRepository.update(approval.entityId, {
-          status: RecruitmentPlanStatus.PLAN_PENDING_APPROVAL,
+          status: RecruitmentPlanStatus.PLAN_REQUEST_EDIT,
           rejectionReason: data.notes,
           approvedBy: undefined,
           approvedAt: undefined,

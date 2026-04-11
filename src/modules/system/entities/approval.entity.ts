@@ -7,10 +7,10 @@ export class Approval extends BaseEntity {
   type: 'Conversion' | 'Recruitment';
 
   @Column()
-  entityId: string; // ID của RecruitmentPlan hoặc Candidate
+  entityId: string;
 
   @Column()
-  name: string; // Tên hiển thị (ví dụ: tên ứng viên hoặc tên kế hoạch)
+  name: string; 
 
   @Column()
   title: string;

@@ -70,6 +70,7 @@ export class JobPositionController {
         salary: job.salaryRange || 'Thỏa thuận',
         location: job.location || 'Hà Nội / TP.HCM',
         postedDate: job.postedDate ? new Date(job.postedDate).toLocaleDateString('vi-VN') : 'Mới đăng',
+        deadline: job.deadline ? new Date(job.deadline).toLocaleDateString('vi-VN') : null,
         status:
           job.status === 'open'
             ? 'Open'
@@ -92,10 +93,7 @@ export class JobPositionController {
     const job = await this.service.findOne(id, { relations: ['recruitmentPlan'] });
     const isPublicMode = String(publicMode || '').toLowerCase() === 'true' || String(publicMode || '') === '1';
 
-    if (
-      isPublicMode &&
-      (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE)
-    ) {
+    if (isPublicMode && (job.status !== 'open' || job.recruitmentPlan?.status !== RecruitmentPlanStatus.PLAN_ACTIVE)) {
       throw new NotFoundException('Job not found');
     }
 
@@ -108,6 +106,7 @@ export class JobPositionController {
       salary: job.salaryRange || 'Thỏa thuận',
       location: job.location || 'Hà Nội / TP.HCM',
       postedDate: job.postedDate ? new Date(job.postedDate).toLocaleDateString('vi-VN') : 'Mới đăng',
+      deadline: job.deadline ? new Date(job.deadline).toLocaleDateString('vi-VN') : null,
       status:
         job.status === 'open'
           ? 'Open'

@@ -21,11 +21,40 @@ export class RecruitmentPlanController {
   async findAll() {
     await this.service.backfillActivePlansMissingJobPositions();
     const data = await this.service.findAll({ relations: ['jobPositions'] });
+
+    const approvals = await this.service['approvalRepository'].find({
+      where: { type: 'Recruitment' },
+      order: { createdAt: 'DESC' },
+    });
+
+    const approvalMap = approvals.reduce((acc: any, a: any) => {
+      if (!acc[a.entityId]) {
+        acc[a.entityId] = a;
+      }
+      return acc;
+    }, {});
+
     return {
-      hits: data.map((plan) => ({
-        ...plan,
-        candidates: plan.jobPositions?.reduce((acc, job) => acc + (job.filledQuantity || 0), 0) || 0,
-      })),
+      hits: data.map((plan) => {
+        const approval = approvalMap[plan.id];
+
+        let jobPositions = approval?.details?.positions?.length ? approval.details.positions : [];
+
+        if (!jobPositions.length && plan.jobPositions?.length) {
+          jobPositions = plan.jobPositions.map((jp) => ({
+            title: jp.title,
+            department: jp.department,
+            count: jp.requiredQuantity,
+            requirements: jp.requirements,
+          }));
+        }
+
+        return {
+          ...plan,
+          jobPositions,
+          candidates: plan.jobPositions?.reduce((acc, job) => acc + (job.filledQuantity || 0), 0) || 0,
+        };
+      }),
       pagination: {
         totalRows: data.length,
         totalPages: 1,

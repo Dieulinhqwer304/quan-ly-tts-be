@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Approval } from '../entities/approval.entity';
 import { ApprovalUpdatePayload } from '../services/approval.service';
+import { RecruitmentPlanStatus } from '@/common/constants/status.enum';
 
 type ApprovalListQuery = {
   status?: string;
@@ -84,6 +85,41 @@ export class ApprovalController {
       where,
       order: { createdAt: 'DESC' },
     });
+
+    const enriched = await Promise.all(
+      data.map(async (item) => {
+        let planStatus: RecruitmentPlanStatus | null = null;
+        let positions: any[] = [];
+
+        if (item.type === 'Recruitment' && item.entityId) {
+          const plan = await this.service['planRepository'].findOne({
+            where: { id: item.entityId },
+            select: ['status'],
+          });
+
+          planStatus = plan?.status ?? null;
+        }
+
+        if (item.details?.positions) {
+          positions = item.details.positions;
+        }
+
+        return {
+          ...item,
+          status: this.normalizeStatusValue(item.status) || item.status,
+          planStatus,
+          positions,
+        };
+      }),
+    );
+
+    return {
+      hits: enriched,
+      pagination: {
+        totalRows: enriched.length,
+        totalPages: 1,
+      },
+    };
 
     return {
       hits: data.map((item) => ({
