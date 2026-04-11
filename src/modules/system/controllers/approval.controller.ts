@@ -119,9 +119,10 @@ export class ApprovalController {
       throw new BadRequestException('Pending is not a valid action status');
     }
 
-    const approverId = user?.id || user?.sub;
+    const approverId = user?.id;
+
     if (!approverId) {
-      throw new UnauthorizedException('Invalid current user');
+      throw new UnauthorizedException('User ID not found in token');
     }
 
     const payload: ApprovalUpdatePayload = {
