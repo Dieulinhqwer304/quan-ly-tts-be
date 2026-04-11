@@ -72,7 +72,7 @@ export class SeedService {
         plan = queryRunner.manager.create(RecruitmentPlan, {
           name: 'Kế hoạch tuyển dụng đợt 1 2025',
           batch: 'BATCH-2025-01',
-          department: 'IT',
+          department: 'Engineering',
           startDate: new Date('2025-01-01'),
           endDate: new Date('2025-03-31'),
           status: RecruitmentPlanStatus.PLAN_ACTIVE,
@@ -86,7 +86,7 @@ export class SeedService {
         job = queryRunner.manager.create(JobPosition, {
           code: 'JOB-001',
           title: 'Frontend Developer Intern',
-          department: 'IT',
+          department: 'Engineering',
           requiredQuantity: 5,
           filledQuantity: 0,
           status: JobPositionStatus.JOB_OPEN,
@@ -143,7 +143,7 @@ export class SeedService {
           track: 'Frontend Development',
           mentor: userMap.get('mentor@system.com')!,
           mentorId: userMap.get('mentor@system.com')!.id,
-          department: 'IT',
+          department: 'Engineering',
           startDate: new Date('2025-01-01'),
           endDate: new Date('2025-06-30'),
           currentStage: InternStage.STAGE1,
@@ -214,7 +214,7 @@ export class SeedService {
           entityId: plan.id,
           name: 'Kế hoạch tuyển dụng IT 2025',
           title: 'Frontend/Backend Interns',
-          department: 'IT',
+          department: 'Human Resources',
           hr: 'HR Manager',
           priority: 'High',
           status: 'Pending',
@@ -263,8 +263,8 @@ export class SeedService {
         { value: 'Engineering', label: 'Engineering' },
         { value: 'Marketing', label: 'Marketing' },
         { value: 'Design', label: 'Design' },
-        { value: 'Data', label: 'Data Science' },
-        { value: 'HR', label: 'Human Resources' },
+        { value: 'Data Science', label: 'Data Science' },
+        { value: 'Human Resources', label: 'Human Resources' },
       ];
 
       for (const d of departments) {
