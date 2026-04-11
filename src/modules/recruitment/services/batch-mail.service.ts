@@ -169,6 +169,76 @@ export class BatchMailService {
     return Array.from(new Set([key, snakeCase, pascalCase, titleSnakeCase]));
   }
 
+  // async sendInviteWithTransaction(
+  //   subject: string,
+  //   recipients: DirectMailRecipient[],
+  //   dataSource: any,
+  // ): Promise<BatchMailResult> {
+  //   return await dataSource.transaction(async (manager) => {
+  //     const results: BatchMailResult = {
+  //       total: recipients.length,
+  //       success: 0,
+  //       failed: 0,
+  //       details: [],
+  //     };
+
+  //     for (const recipient of recipients) {
+  //       try {
+  //         if (!recipient.interviewId) {
+  //           throw new Error(`Missing interviewId for ${recipient.email}`);
+  //         }
+
+  //         const token = randomUUID();
+
+  //         await manager.update(
+  //           Interview,
+  //           { id: recipient.interviewId },
+  //           {
+  //             isSent: true,
+  //             actionToken: token,
+  //             tokenUsed: false,
+  //           },
+  //         );
+
+  //         let renderedSubject = subject;
+  //         let renderedBody = recipient.htmlBody;
+
+  //         Object.entries(recipient).forEach(([key, value]) => {
+  //           if (key === 'email' || key === 'htmlBody' || key === 'interviewId' || typeof value !== 'string') {
+  //             return;
+  //           }
+
+  //           const aliases = this.getPlaceholderAliases(key);
+
+  //           aliases.forEach((alias) => {
+  //             const singleBrace = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
+  //             const doubleBrace = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+
+  //             renderedBody = renderedBody.replace(singleBrace, value).replace(doubleBrace, value);
+
+  //             renderedSubject = renderedSubject.replace(singleBrace, value).replace(doubleBrace, value);
+  //           });
+  //         });
+
+  //         renderedBody = renderedBody.replace(/\{Token\}/g, token);
+
+  //         await this.mailerService.sendMail({
+  //           to: recipient.email,
+  //           subject: renderedSubject,
+  //           html: renderedBody,
+  //         });
+
+  //         results.success++;
+  //         results.details.push({ email: recipient.email, status: 'sent' });
+  //       } catch (error) {
+  //         throw new Error(`Fail at ${recipient.email}: ${this.getErrorMessage(error)}`);
+  //       }
+  //     }
+
+  //     return results;
+  //   });
+  // }
+
   async sendInviteWithTransaction(
     subject: string,
     recipients: DirectMailRecipient[],
@@ -182,7 +252,7 @@ export class BatchMailService {
         details: [],
       };
 
-      for (const recipient of recipients) {
+      const tasks = recipients.map(async (recipient) => {
         try {
           if (!recipient.interviewId) {
             throw new Error(`Missing interviewId for ${recipient.email}`);
@@ -228,12 +298,26 @@ export class BatchMailService {
             html: renderedBody,
           });
 
-          results.success++;
-          results.details.push({ email: recipient.email, status: 'sent' });
+          return { email: recipient.email, status: 'sent' as const };
         } catch (error) {
-          throw new Error(`Fail at ${recipient.email}: ${this.getErrorMessage(error)}`);
+          return {
+            email: recipient.email,
+            status: 'failed' as const,
+            error: this.getErrorMessage(error),
+          };
         }
-      }
+      });
+
+      const responses = await Promise.all(tasks);
+
+      responses.forEach((res) => {
+        if (res.status === 'sent') {
+          results.success++;
+        } else {
+          results.failed++;
+        }
+        results.details.push(res);
+      });
 
       return results;
     });

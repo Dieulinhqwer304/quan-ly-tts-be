@@ -309,10 +309,6 @@ export class RecruitmentPlanService extends BaseService<RecruitmentPlan> {
       throw new BadRequestException('Plan not found');
     }
 
-    await this.jobPositionRepository.delete({
-      recruitmentPlanId: id,
-    });
-
-    await this.recruitmentPlanRepository.delete(id);
+    await this.recruitmentPlanRepository.softDelete(id);
   }
 }
