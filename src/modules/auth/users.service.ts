@@ -5,6 +5,7 @@ import { BaseService } from '../../common/services/base.service';
 import { User } from './entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { RoleName, UserStatus } from '../../common/constants/roles.enum';
+import { StorageService } from '@/common/storage/storage.service';
 
 @Injectable()
 export class UsersService extends BaseService<User> {
@@ -18,6 +19,7 @@ export class UsersService extends BaseService<User> {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    private storageService: StorageService,
   ) {
     super(userRepository);
   }

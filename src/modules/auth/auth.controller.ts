@@ -27,8 +27,9 @@ export class AuthController {
   @Get('profile')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lấy thông tin profile người dùng hiện tại' })
-  getProfile(@Request() req: any) {
-    return req.user;
+  async getProfile(@Request() req: any) {
+    const user = await this.authService.getProfile(req.user.id);
+    return user;
   }
 
   @UseGuards(JwtAuthGuard)

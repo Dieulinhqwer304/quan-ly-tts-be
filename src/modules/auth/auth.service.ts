@@ -5,12 +5,14 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import * as bcrypt from 'bcrypt';
 import { User } from './entities/user.entity';
+import { StorageService } from '@/common/storage/storage.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    private storageService: StorageService,
   ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
@@ -79,6 +81,26 @@ export class AuthService {
 
     return {
       message: 'Password changed successfully',
+    };
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.usersService.findOne(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    let avatarUrl = user.avatarUrl;
+
+    if (avatarUrl && !avatarUrl.startsWith('http')) {
+      avatarUrl = await this.storageService.getFileUrl(avatarUrl);
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      avatarUrl: avatarUrl,
     };
   }
 }
