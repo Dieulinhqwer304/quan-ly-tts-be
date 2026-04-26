@@ -1,17 +1,33 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ForbiddenException, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  ForbiddenException,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
 import { CreateInternDto, MentorUpdateInternDto, UpdateInternDto } from '../dto/intern.dto';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
+import { StorageService } from '@/common/storage/storage.service';
 
 @ApiTags('Training - Interns')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('interns')
 export class InternController {
-  constructor(private readonly service: InternService) {}
+  constructor(
+    private readonly service: InternService,
+    private readonly storageService: StorageService,
+  ) {}
 
   private getLatestProgress(intern: any) {
     return [...(intern?.progress || [])].sort((left: any, right: any) => {
@@ -21,17 +37,24 @@ export class InternController {
     })[0];
   }
 
-  private toInternResponse(intern: any) {
+  private async toInternResponse(intern: any) {
     const latestProgress = this.getLatestProgress(intern);
     const normalizedStatus = String(intern?.status || '');
+    let avatarUrl = intern.user?.avatarUrl;
 
+    if (avatarUrl && !avatarUrl.startsWith('http')) {
+      avatarUrl = await this.storageService.getFileUrl(avatarUrl);
+    }
     return {
       ...intern,
       name: intern.user?.fullName,
       fullName: intern.user?.fullName,
+      avatarUrl,
       email: intern.user?.email,
       mentorName: intern.mentor?.fullName || 'N/A',
-      status: normalizedStatus ? normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1) : normalizedStatus,
+      status: normalizedStatus
+        ? normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1)
+        : normalizedStatus,
       learningPathId: latestProgress?.learningPathId,
       learningPath: latestProgress?.learningPath,
     };
@@ -79,7 +102,7 @@ export class InternController {
       relations: ['user', 'mentor', 'candidate', 'evaluations', 'progress', 'progress.learningPath'],
     });
     return {
-      hits: data.map((intern) => this.toInternResponse(intern)),
+      hits: await Promise.all(data.map((intern) => this.toInternResponse(intern))),
       pagination: {
         totalRows: data.length,
         totalPages: 1,
