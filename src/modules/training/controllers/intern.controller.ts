@@ -18,6 +18,9 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RoleName } from '../../../common/constants/roles.enum';
 import { StorageService } from '@/common/storage/storage.service';
+import { Response } from 'express';
+import { Res } from '@nestjs/common';
+import * as ExcelJS from 'exceljs';
 
 @ApiTags('Training - Interns')
 @ApiBearerAuth()
@@ -110,6 +113,93 @@ export class InternController {
     };
   }
 
+  
+  @Get('export')
+  @ApiOperation({ summary: 'Export danh sách thực tập sinh ra Excel' })
+  async exportExcel(
+    @CurrentUser() user: { id: string; role?: string },
+    @Res() res: Response,
+  ) {
+    try {
+      const currentRole = String(user?.role || '').toLowerCase();
+
+      const canViewAll = currentRole === 'admin' || currentRole === 'super_admin';
+      const isMentor = currentRole === 'mentor';
+
+      if (!canViewAll && !isMentor) {
+        throw new ForbiddenException('Bạn không có quyền export');
+      }
+
+      const data = await this.service.findAll({
+        where: isMentor ? { mentorId: user.id } : undefined,
+        relations: ['user', 'mentor', 'progress'],
+      });
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Interns');
+
+      worksheet.columns = [
+        { header: 'Mã TTS', key: 'code', width: 15 },
+        { header: 'Họ tên', key: 'fullName', width: 25 },
+        { header: 'Email', key: 'email', width: 30 },
+        { header: 'Mentor', key: 'mentor', width: 25 },
+        { header: 'Phòng ban', key: 'department', width: 20 },
+        { header: 'Track', key: 'track', width: 20 },
+        { header: 'Trạng thái', key: 'status', width: 15 },
+        { header: 'Progress (%)', key: 'progress', width: 15 },
+        { header: 'Start Date', key: 'startDate', width: 15 },
+        { header: 'End Date', key: 'endDate', width: 15 },
+      ];
+
+      for (const intern of data) {
+        const latestProgress = [...(intern.progress || [])].sort(
+          (a: any, b: any) =>
+            new Date(b.updatedAt || b.createdAt).getTime() -
+            new Date(a.updatedAt || a.createdAt).getTime()
+        )[0];
+
+        worksheet.addRow({
+          code: intern.code,
+          fullName: intern.user?.fullName,
+          email: intern.user?.email,
+          mentor: intern.mentor?.fullName,
+          department: intern.department,
+          track: intern.track,
+          status: intern.status,
+          progress: latestProgress?.overallProgress || 0,
+          startDate: intern.startDate,
+          endDate: intern.endDate,
+        });
+      }
+
+      worksheet.getRow(1).font = { bold: true };
+
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename=interns.xlsx'
+      );
+
+      await workbook.xlsx.write(res);
+      res.end();
+
+    } catch (error: any) {
+      console.error('EXPORT ERROR:', error);
+
+      if (!res.headersSent) {
+        res.status(error?.status || 500).json({
+          message: error?.message || 'Xuất Excel thất bại',
+        });
+      } else {
+        res.end();
+      }
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Lấy chi tiết thực tập sinh' })
   async findOne(@Param('id') id: string, @CurrentUser() user: { id: string; role?: string }) {
@@ -179,4 +269,5 @@ export class InternController {
   remove(@Param('id') id: string) {
     return this.service.remove(id);
   }
+
 }
