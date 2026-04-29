@@ -117,7 +117,7 @@ export class CandidateController {
   @ApiOperation({ summary: 'Upload CV file và nhận thông tin file' })
   async uploadCv(@UploadedFile(REQUIRED_CV_FILE_PIPE) file: Express.Multer.File) {
     const fileName = this.buildCandidateCvFileName(file);
-    await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
 
     return {
       fileName,
@@ -155,7 +155,7 @@ export class CandidateController {
     let resumeUrl: string | undefined;
     if (file) {
       const fileName = this.buildCandidateCvFileName(file);
-      await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+      // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
       resumeUrl = fileName;
     }
 
@@ -281,7 +281,7 @@ export class CandidateController {
     const oldResumeUrl = existingCandidate.resumeUrl;
 
     const fileName = this.buildCandidateCvFileName(file);
-    await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
 
     const updatedCandidate = await this.service.updateResumeUrl(id, fileName);
 
