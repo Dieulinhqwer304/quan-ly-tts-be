@@ -10,6 +10,7 @@ import {
   ForbiddenException,
   UsePipes,
   ValidationPipe,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
@@ -119,6 +120,7 @@ export class InternController {
   async exportExcel(
     @CurrentUser() user: { id: string; role?: string },
     @Res() res: Response,
+    @Query('excludeColumns') excludeColumns?: string,
   ) {
     try {
       const currentRole = String(user?.role || '').toLowerCase();
@@ -137,6 +139,12 @@ export class InternController {
 
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Interns');
+      const excludedColumns = new Set(
+        String(excludeColumns || '')
+          .split(',')
+          .map((column) => column.trim().toLowerCase())
+          .filter(Boolean)
+      );
 
       worksheet.columns = [
         { header: 'Mã TTS', key: 'code', width: 15 },
@@ -144,9 +152,9 @@ export class InternController {
         { header: 'Email', key: 'email', width: 30 },
         { header: 'Mentor', key: 'mentor', width: 25 },
         { header: 'Phòng ban', key: 'department', width: 20 },
-        { header: 'Track', key: 'track', width: 20 },
+        ...(excludedColumns.has('track') ? [] : [{ header: 'Track', key: 'track', width: 20 }]),
         { header: 'Trạng thái', key: 'status', width: 15 },
-        { header: 'Progress (%)', key: 'progress', width: 15 },
+        ...(excludedColumns.has('progress') ? [] : [{ header: 'Progress (%)', key: 'progress', width: 15 }]),
         { header: 'Start Date', key: 'startDate', width: 15 },
         { header: 'End Date', key: 'endDate', width: 15 },
       ];
@@ -164,9 +172,9 @@ export class InternController {
           email: intern.user?.email,
           mentor: intern.mentor?.fullName,
           department: intern.department,
-          track: intern.track,
+          ...(!excludedColumns.has('track') ? { track: intern.track } : {}),
           status: intern.status,
-          progress: latestProgress?.overallProgress || 0,
+          ...(!excludedColumns.has('progress') ? { progress: latestProgress?.overallProgress || 0 } : {}),
           startDate: intern.startDate,
           endDate: intern.endDate,
         });
