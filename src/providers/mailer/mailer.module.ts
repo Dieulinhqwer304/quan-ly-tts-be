@@ -27,12 +27,12 @@ import { MailerService } from './mailer.service';
         }
 
         return {
-          transport: {
-            service: 'gmail',
-            auth: {
-              user,
-              pass,
-            },
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+          auth: {
+            user,
+            pass,
           },
           pool: true,
           maxConnections: 2,
