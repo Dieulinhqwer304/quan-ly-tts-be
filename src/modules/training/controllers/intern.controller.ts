@@ -10,6 +10,7 @@ import {
   ForbiddenException,
   UsePipes,
   ValidationPipe,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InternService } from '../services/intern.service';
@@ -113,12 +114,12 @@ export class InternController {
     };
   }
 
-  
   @Get('export')
   @ApiOperation({ summary: 'Export danh sách thực tập sinh ra Excel' })
   async exportExcel(
     @CurrentUser() user: { id: string; role?: string },
     @Res() res: Response,
+    @Query('excludeColumns') excludeColumns?: string,
   ) {
     try {
       const currentRole = String(user?.role || '').toLowerCase();
@@ -137,6 +138,12 @@ export class InternController {
 
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Interns');
+      const excludedColumns = new Set(
+        String(excludeColumns || '')
+          .split(',')
+          .map((column) => column.trim().toLowerCase())
+          .filter(Boolean),
+      );
 
       worksheet.columns = [
         { header: 'Mã TTS', key: 'code', width: 15 },
@@ -152,8 +159,7 @@ export class InternController {
       for (const intern of data) {
         const latestProgress = [...(intern.progress || [])].sort(
           (a: any, b: any) =>
-            new Date(b.updatedAt || b.createdAt).getTime() -
-            new Date(a.updatedAt || a.createdAt).getTime()
+            new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime(),
         )[0];
 
         worksheet.addRow({
@@ -170,19 +176,12 @@ export class InternController {
 
       worksheet.getRow(1).font = { bold: true };
 
-      res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      );
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename=interns.xlsx'
-      );
+      res.setHeader('Content-Disposition', 'attachment; filename=interns.xlsx');
 
       await workbook.xlsx.write(res);
       res.end();
-
     } catch (error: any) {
       console.error('EXPORT ERROR:', error);
 
@@ -265,5 +264,4 @@ export class InternController {
   remove(@Param('id') id: string) {
     return this.service.remove(id);
   }
-
 }
