@@ -35,6 +35,13 @@ export default () => ({
     pass: process.env.MAILER_PASS,
   },
 
+  s3: {
+    endpoint: process.env.S3_ENDPOINT,
+    accessKey: process.env.S3_ACCESS_KEY,
+    secretKey: process.env.S3_SECRET_KEY,
+    bucket: process.env.S3_BUCKET || 'tts-learning',
+  },
+  
   minio: {
     endpoint: process.env.MINIO_ENDPOINT || 'localhost',
     port: parseInt(process.env.MINIO_PORT as string, 10) || 9000,

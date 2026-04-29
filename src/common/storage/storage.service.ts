@@ -1,47 +1,66 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as Minio from 'minio';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import * as https from 'https';
 
 @Injectable()
-export class StorageService implements OnModuleInit {
+export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private minioClient: Minio.Client;
+  private s3Client: S3Client;
   private readonly bucketName: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.minioClient = new Minio.Client({
-      endPoint: this.configService.get<string>('minio.endpoint') || 'localhost',
-      port: this.configService.get<number>('minio.port') || 9000,
-      useSSL: this.configService.get<boolean>('minio.useSSL') || false,
-      accessKey: this.configService.get<string>('minio.accessKey') || 'minioadmin',
-      secretKey: this.configService.get<string>('minio.secretKey') || 'minioadmin',
-    });
-    this.bucketName = this.configService.get<string>('minio.bucket') || 'tts-learning';
-  }
+    this.s3Client = new S3Client({
+      region: 'auto',
+      endpoint: this.configService.get<string>('s3.endpoint'),
+      credentials: {
+        accessKeyId: this.configService.get<string>('s3.accessKey')!,
+        secretAccessKey: this.configService.get<string>('s3.secretKey')!,
+      },
 
-  async onModuleInit() {
-    const bucketExists = await this.minioClient.bucketExists(this.bucketName);
-    if (!bucketExists) {
-      await this.minioClient.makeBucket(this.bucketName, 'us-east-1');
-      this.logger.log(`Bucket "${this.bucketName}" created successfully.`);
-    } else {
-      this.logger.log(`Bucket "${this.bucketName}" already exists.`);
-    }
+      forcePathStyle: true,
+
+      requestHandler: new (require('@aws-sdk/node-http-handler').NodeHttpHandler)({
+        httpsAgent: new https.Agent({
+          keepAlive: true,
+        }),
+      }),
+      tls: true,
+    });
+
+    this.bucketName = this.configService.get<string>('s3.bucket') || 'tts-learning';
   }
 
   async uploadFile(fileName: string, file: Buffer, mimeType: string) {
-    const metaData = {
-      'Content-Type': mimeType,
-    };
-    await this.minioClient.putObject(this.bucketName, fileName, file, file.length, metaData);
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: fileName,
+        Body: file,
+        ContentType: mimeType,
+      }),
+    );
     return fileName;
   }
 
   async getFileUrl(fileName: string) {
-    return await this.minioClient.presignedGetObject(this.bucketName, fileName, 24 * 60 * 60); // 24 hours
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileName,
+    });
+
+    return await getSignedUrl(this.s3Client, command, {
+      expiresIn: 24 * 60 * 60,
+    });
   }
 
   async deleteFile(fileName: string) {
-    await this.minioClient.removeObject(this.bucketName, fileName);
+    await this.s3Client.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: fileName,
+      }),
+    );
   }
 }
