@@ -4,6 +4,7 @@ import { EmailTemplateService } from '../../system/services/email-template.servi
 import { InterviewStatus } from '@/common/constants/status.enum';
 import { Interview } from '../entities/interview.entity';
 import { randomUUID } from 'crypto';
+import pLimit from 'p-limit';
 
 interface TemplateMailRecipient {
   email: string;
@@ -244,6 +245,7 @@ export class BatchMailService {
     recipients: DirectMailRecipient[],
     dataSource: any,
   ): Promise<BatchMailResult> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return await dataSource.transaction(async (manager) => {
       const results: BatchMailResult = {
         total: recipients.length,
@@ -252,61 +254,65 @@ export class BatchMailService {
         details: [],
       };
 
-      const tasks = recipients.map(async (recipient) => {
-        try {
-          if (!recipient.interviewId) {
-            throw new Error(`Missing interviewId for ${recipient.email}`);
-          }
+      const limit = pLimit(2); 
 
-          const token = randomUUID();
-
-          await manager.update(
-            Interview,
-            { id: recipient.interviewId },
-            {
-              isSent: true,
-              actionToken: token,
-              tokenUsed: false,
-            },
-          );
-
-          let renderedSubject = subject;
-          let renderedBody = recipient.htmlBody;
-
-          Object.entries(recipient).forEach(([key, value]) => {
-            if (key === 'email' || key === 'htmlBody' || key === 'interviewId' || typeof value !== 'string') {
-              return;
+      const tasks = recipients.map((recipient) =>
+        limit(async () => {
+          try {
+            if (!recipient.interviewId) {
+              throw new Error(`Missing interviewId for ${recipient.email}`);
             }
 
-            const aliases = this.getPlaceholderAliases(key);
+            const token = randomUUID();
 
-            aliases.forEach((alias) => {
-              const singleBrace = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
-              const doubleBrace = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+            await manager.update(
+              Interview,
+              { id: recipient.interviewId },
+              {
+                isSent: true,
+                actionToken: token,
+                tokenUsed: false,
+              },
+            );
 
-              renderedBody = renderedBody.replace(singleBrace, value).replace(doubleBrace, value);
+            let renderedSubject = subject;
+            let renderedBody = recipient.htmlBody;
 
-              renderedSubject = renderedSubject.replace(singleBrace, value).replace(doubleBrace, value);
+            Object.entries(recipient).forEach(([key, value]) => {
+              if (key === 'email' || key === 'htmlBody' || key === 'interviewId' || typeof value !== 'string') {
+                return;
+              }
+
+              const aliases = this.getPlaceholderAliases(key);
+
+              aliases.forEach((alias) => {
+                const singleBrace = new RegExp(`\\{${this.escapeRegExp(alias)}\\}`, 'g');
+                const doubleBrace = new RegExp(`\\{\\{${this.escapeRegExp(alias)}\\}\\}`, 'g');
+
+                renderedBody = renderedBody.replace(singleBrace, value).replace(doubleBrace, value);
+                renderedSubject = renderedSubject.replace(singleBrace, value).replace(doubleBrace, value);
+              });
             });
-          });
 
-          renderedBody = renderedBody.replace(/\{Token\}/g, token);
+            renderedBody = renderedBody.replace(/\{Token\}/g, token);
 
-          await this.mailerService.sendMail({
-            to: recipient.email,
-            subject: renderedSubject,
-            html: renderedBody,
-          });
+            await this.mailerService.sendMail({
+              to: recipient.email,
+              subject: renderedSubject,
+              html: renderedBody,
+            });
 
-          return { email: recipient.email, status: 'sent' as const };
-        } catch (error) {
-          return {
-            email: recipient.email,
-            status: 'failed' as const,
-            error: this.getErrorMessage(error),
-          };
-        }
-      });
+            return { email: recipient.email, status: 'sent' as const };
+          } catch (error) {
+            return {
+              email: recipient.email,
+              status: 'failed' as const,
+              error: this.getErrorMessage(error),
+            };
+          }
+        }),
+      );
 
       const responses = await Promise.all(tasks);
 

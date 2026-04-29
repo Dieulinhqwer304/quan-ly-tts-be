@@ -144,9 +144,7 @@ export class InternController {
         { header: 'Email', key: 'email', width: 30 },
         { header: 'Mentor', key: 'mentor', width: 25 },
         { header: 'Phòng ban', key: 'department', width: 20 },
-        { header: 'Track', key: 'track', width: 20 },
         { header: 'Trạng thái', key: 'status', width: 15 },
-        { header: 'Progress (%)', key: 'progress', width: 15 },
         { header: 'Start Date', key: 'startDate', width: 15 },
         { header: 'End Date', key: 'endDate', width: 15 },
       ];
@@ -164,9 +162,7 @@ export class InternController {
           email: intern.user?.email,
           mentor: intern.mentor?.fullName,
           department: intern.department,
-          track: intern.track,
           status: intern.status,
-          progress: latestProgress?.overallProgress || 0,
           startDate: intern.startDate,
           endDate: intern.endDate,
         });

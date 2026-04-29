@@ -66,11 +66,19 @@ export class SeedService {
 
       // 12. Seed Departments
       const departments = [
-        { value: 'Engineering', label: 'Engineering' },
+        { value: 'Developer', label: 'Developer' },
+        { value: 'DnA', label: 'DnA' },
+        { value: 'HR & Admin', label: 'HR & Admin' },
+        { value: 'Kinh doanh', label: 'Kinh doanh' },
+        { value: 'Logistics', label: 'Logistics' },
         { value: 'Marketing', label: 'Marketing' },
-        { value: 'Design', label: 'Design' },
-        { value: 'Data Science', label: 'Data Science' },
-        { value: 'Human Resources', label: 'Human Resources' },
+        { value: 'Network', label: 'Network' },
+        { value: 'PM', label: 'PM' },
+        { value: 'Sale', label: 'Sale' },
+        { value: 'Service', label: 'Service' },
+        { value: 'Solution', label: 'Solution' },
+        { value: 'System', label: 'System' },
+        { value: 'Tender', label: 'Tender' },
       ];
 
       for (const d of departments) {

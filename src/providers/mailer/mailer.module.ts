@@ -28,17 +28,17 @@ import { MailerService } from './mailer.service';
 
         return {
           transport: {
-            host,
-            port,
-            secure,
-            auth:
-              user && pass
-                ? {
-                    user,
-                    pass,
-                  }
-                : undefined,
+            service: 'gmail',
+            auth: {
+              user,
+              pass,
+            },
           },
+          pool: true,
+          maxConnections: 2,
+          maxMessages: 50,
+          rateDelta: 1000,
+          rateLimit: 2,
           defaults: {
             from,
           },
