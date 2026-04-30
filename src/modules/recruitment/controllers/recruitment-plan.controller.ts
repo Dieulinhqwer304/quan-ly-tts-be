@@ -85,4 +85,5 @@ export class RecruitmentPlanController {
   remove(@Param('id') id: string) {
     return this.service.remove(id);
   }
+
 }

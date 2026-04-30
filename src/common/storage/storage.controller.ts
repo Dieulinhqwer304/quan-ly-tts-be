@@ -27,9 +27,8 @@ export class StorageController {
   })
   @ApiOperation({ summary: 'Tải file lên hệ thống (MinIO)' })
   async uploadFile(@UploadedFile() file: Express.Multer.File) {
-    const fileName = `${Date.now()}-${file.originalname}`;
-    await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
-    return { fileName };
+    const url = await this.storageService.uploadFile(file);
+    return { url };
   }
 
   @Get('url/:fileName')
