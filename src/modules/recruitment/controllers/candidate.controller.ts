@@ -82,24 +82,24 @@ export class CandidateController {
     return `cvs/${Date.now()}-${filePrefix}${safeExtension}`;
   }
 
-  private async mapCandidateResumeUrl(candidate: Candidate): Promise<Candidate> {
-    if (!candidate.resumeUrl || candidate.resumeUrl.startsWith('http')) {
-      return candidate;
-    }
+  // private async mapCandidateResumeUrl(candidate: Candidate): Promise<Candidate> {
+  //   if (!candidate.resumeUrl || candidate.resumeUrl.startsWith('http')) {
+  //     return candidate;
+  //   }
 
-    const resumePublicUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
+  //   // const resumePublicUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
 
-    return {
-      ...candidate,
-      resumeUrl: resumePublicUrl,
-    };
-  }
+  //   return {
+  //     ...candidate,
+  //     resumeUrl: resumePublicUrl,
+  //   };
+  // }
 
   @Post()
   @ApiOperation({ summary: 'Ứng tuyển vào vị trí (Public - Không có CV file)' })
   async create(@Body() dto: CreateCandidateDto) {
     const candidate = await this.service.create(dto);
-    return this.mapCandidateResumeUrl(candidate);
+    return candidate;
   }
 
   @Post('upload-cv')
@@ -116,12 +116,10 @@ export class CandidateController {
   })
   @ApiOperation({ summary: 'Upload CV file và nhận thông tin file' })
   async uploadCv(@UploadedFile(REQUIRED_CV_FILE_PIPE) file: Express.Multer.File) {
-    const fileName = this.buildCandidateCvFileName(file);
-    // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    const fileUrl = await this.storageService.uploadFile(file);
 
     return {
-      fileName,
-      fileUrl: await this.storageService.getFileUrl(fileName),
+      fileUrl,
       mimeType: file.mimetype,
       size: file.size,
     };
@@ -154,9 +152,7 @@ export class CandidateController {
   ) {
     let resumeUrl: string | undefined;
     if (file) {
-      const fileName = this.buildCandidateCvFileName(file);
-      // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
-      resumeUrl = fileName;
+      resumeUrl = await this.storageService.uploadFile(file);
     }
 
     const candidate = await this.service.create({
@@ -164,7 +160,7 @@ export class CandidateController {
       resumeUrl,
     });
 
-    return this.mapCandidateResumeUrl(candidate);
+    return candidate;
   }
 
   @Get()
@@ -190,7 +186,7 @@ export class CandidateController {
       jobId: query.jobId,
       planId: query.planId,
       department: query.department,
-      ids: query.ids
+      ids: query.ids,
     });
 
     const totalPages = Math.max(1, Math.ceil(totalRows / currentPageSize));
@@ -242,10 +238,6 @@ export class CandidateController {
   async findOne(@Param('id') id: string) {
     const candidate = await this.service.findOne(id, { relations: ['job', 'user', 'interviews'] });
 
-    if (candidate.resumeUrl && !candidate.resumeUrl.startsWith('http')) {
-      candidate.resumeUrl = await this.storageService.getFileUrl(candidate.resumeUrl);
-    }
-
     return candidate;
   }
 
@@ -277,24 +269,11 @@ export class CandidateController {
     @UploadedFile(REQUIRED_CV_FILE_PIPE)
     file: Express.Multer.File,
   ) {
-    const existingCandidate = await this.service.findOne(id);
-    const oldResumeUrl = existingCandidate.resumeUrl;
+    const fileUrl = await this.storageService.uploadFile(file);
 
-    const fileName = this.buildCandidateCvFileName(file);
-    // await this.storageService.uploadFile(fileName, file.buffer, file.mimetype);
+    const updatedCandidate = await this.service.updateResumeUrl(id, fileUrl);
 
-    const updatedCandidate = await this.service.updateResumeUrl(id, fileName);
-
-    if (oldResumeUrl && !oldResumeUrl.startsWith('http') && oldResumeUrl !== fileName) {
-      try {
-        await this.storageService.deleteFile(oldResumeUrl);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.warn(`Failed to remove old CV file ${oldResumeUrl}: ${message}`);
-      }
-    }
-
-    return this.mapCandidateResumeUrl(updatedCandidate);
+    return updatedCandidate;
   }
 
   @Post(':id/convert-to-intern')

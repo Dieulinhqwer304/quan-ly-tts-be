@@ -41,7 +41,7 @@ export default () => ({
     secretKey: process.env.S3_SECRET_KEY,
     bucket: process.env.S3_BUCKET || 'tts-learning',
   },
-  
+
   minio: {
     endpoint: process.env.MINIO_ENDPOINT || 'localhost',
     port: parseInt(process.env.MINIO_PORT as string, 10) || 9000,
@@ -49,5 +49,10 @@ export default () => ({
     accessKey: process.env.MINIO_ACCESS_KEY,
     secretKey: process.env.MINIO_SECRET_KEY,
     bucket: process.env.MINIO_BUCKET || 'tts-learning',
+  },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
 });

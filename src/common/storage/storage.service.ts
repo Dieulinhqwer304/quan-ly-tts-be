@@ -1,66 +1,73 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { v2 as cloudinary } from 'cloudinary';
+import * as streamifier from 'streamifier';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import * as https from 'https';
 
 @Injectable()
 export class StorageService {
-  private readonly logger = new Logger(StorageService.name);
-  private s3Client: S3Client;
-  private readonly bucketName: string;
-
-  constructor(private readonly configService: ConfigService) {
-    this.s3Client = new S3Client({
-      region: 'auto',
-      endpoint: this.configService.get<string>('s3.endpoint'),
-      credentials: {
-        accessKeyId: this.configService.get<string>('s3.accessKey')!,
-        secretAccessKey: this.configService.get<string>('s3.secretKey')!,
-      },
-
-      forcePathStyle: true,
-
-      requestHandler: new (require('@aws-sdk/node-http-handler').NodeHttpHandler)({
-        httpsAgent: new https.Agent({
-          keepAlive: true,
-        }),
-      }),
-      tls: true,
-    });
-
-    this.bucketName = this.configService.get<string>('s3.bucket') || 'tts-learning';
-  }
-
-  async uploadFile(fileName: string, file: Buffer, mimeType: string) {
-    await this.s3Client.send(
-      new PutObjectCommand({
-        Bucket: this.bucketName,
-        Key: fileName,
-        Body: file,
-        ContentType: mimeType,
-      }),
-    );
-    return fileName;
-  }
-
-  async getFileUrl(fileName: string) {
-    const command = new GetObjectCommand({
-      Bucket: this.bucketName,
-      Key: fileName,
-    });
-
-    return await getSignedUrl(this.s3Client, command, {
-      expiresIn: 24 * 60 * 60,
+  constructor(private configService: ConfigService) {
+    cloudinary.config({
+      cloud_name: this.configService.get('CLOUDINARY_CLOUD_NAME'),
+      api_key: this.configService.get('CLOUDINARY_API_KEY'),
+      api_secret: this.configService.get('CLOUDINARY_API_SECRET'),
     });
   }
 
-  async deleteFile(fileName: string) {
-    await this.s3Client.send(
-      new DeleteObjectCommand({
-        Bucket: this.bucketName,
-        Key: fileName,
-      }),
-    );
+  async uploadFile(fileOrName: Express.Multer.File | string, buffer?: Buffer, mimeType?: string): Promise<string> {
+    let fileBuffer: Buffer;
+    let fileName = 'file'; 
+
+    if (typeof fileOrName === 'string') {
+      if (!buffer) {
+        throw new Error('Buffer is required when using fileName');
+      }
+      fileBuffer = buffer;
+      fileName = fileOrName.replace(/\.[^/.]+$/, ''); 
+    } else {
+      fileBuffer = fileOrName.buffer;
+
+      fileName = fileOrName.originalname.replace(/\.[^/.]+$/, '');
+    }
+
+    const ext = typeof fileOrName === 'string' ? fileOrName.split('.').pop() : fileOrName.originalname.split('.').pop();
+
+    return new Promise((resolve, reject) => {
+      const timestamp = Date.now();
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'auto',
+          folder: 'cvs',
+
+          public_id: `${fileName}-${timestamp}`,
+          format: ext,
+          access_mode: 'public',
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve(result!.secure_url);
+        },
+      );
+
+      streamifier.createReadStream(fileBuffer).pipe(stream);
+    });
+  }
+
+  async getFileUrl(url: string): Promise<string> {
+    return url; 
+  }
+
+  async deleteFile(publicUrl: string) {
+    try {
+      const parts = publicUrl.split('/');
+      const fileName = parts.pop()?.split('.')[0];
+
+      if (!fileName) return;
+
+      await cloudinary.uploader.destroy(`cvs/${fileName}`, {
+        resource_type: 'raw',
+      });
+    } catch (error) {
+      console.warn('Delete file failed:', error);
+    }
   }
 }
