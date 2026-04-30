@@ -90,6 +90,7 @@ export class InterviewService extends BaseService<Interview> {
     const count = await this.interviewRepository
       .createQueryBuilder('i')
       .where('i.start < :end AND i.end > :start', { start, end })
+      .andWhere('i.status != :cancelled', { cancelled: InterviewStatus.CANCELLED })
       .getCount();
 
     return count > 0;
@@ -113,6 +114,7 @@ export class InterviewService extends BaseService<Interview> {
       .createQueryBuilder('i')
       .where('i.id != :id', { id })
       .andWhere('i.start < :end AND i.end > :start', { start, end })
+      .andWhere('i.status != :cancelled', { cancelled: InterviewStatus.CANCELLED })
       .getCount();
 
     if (conflict > 0) {
