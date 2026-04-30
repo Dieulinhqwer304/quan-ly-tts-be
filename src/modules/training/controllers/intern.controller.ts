@@ -94,7 +94,10 @@ export class InternController {
   @ApiOperation({ summary: 'Lấy danh sách thực tập sinh' })
   async findAll(@CurrentUser() user: { id: string; role?: string }) {
     const currentRole = String(user?.role || '').toLowerCase();
-    const canViewAll = currentRole === RoleName.ADMIN || currentRole === RoleName.SUPER_ADMIN;
+    const canViewAll =
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
+      currentRole === RoleName.ADMIN || currentRole === RoleName.SUPER_ADMIN || currentRole === RoleName.HR;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
     const isMentor = currentRole === RoleName.MENTOR;
 
     if (!canViewAll && !isMentor) {
@@ -124,7 +127,7 @@ export class InternController {
     try {
       const currentRole = String(user?.role || '').toLowerCase();
 
-      const canViewAll = currentRole === 'admin' || currentRole === 'super_admin';
+      const canViewAll = currentRole === 'admin' || currentRole === 'super_admin' || currentRole === 'hr';
       const isMentor = currentRole === 'mentor';
 
       if (!canViewAll && !isMentor) {
