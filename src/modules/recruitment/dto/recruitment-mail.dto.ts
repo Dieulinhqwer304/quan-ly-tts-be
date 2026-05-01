@@ -62,6 +62,10 @@ export class DirectMailRecipientDto extends BatchMailRecipientDto {
 
   @IsOptional()
   candidateId?: any;
+
+  @IsString()
+  @IsNotEmpty()
+  candidateStatus: string;
 }
 
 export class SendBatchMailDto {

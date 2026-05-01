@@ -180,7 +180,7 @@ export class InterviewService extends BaseService<Interview> {
 
     return { success: true, message: 'Thành công' };
   }
-  
+
   async updateStatus(id: string, status: InterviewStatus) {
     const interview = await this.findOne(id);
 
@@ -189,6 +189,13 @@ export class InterviewService extends BaseService<Interview> {
     }
 
     interview.status = status;
+
+    if (status === InterviewStatus.CANCELLED) {
+      await this.candidateService.updateStatus(interview.candidateId, CandidateStatus.REJECTED_INTERVIEW);
+    }
+
+    if (status === InterviewStatus.COMPLETED) {
+    }
 
     return this.interviewRepository.save(interview);
   }

@@ -16,6 +16,7 @@ interface DirectMailRecipient {
   email: string;
   fullName: string;
   htmlBody: string;
+  candidateStatus?: string;
   [key: string]: string | undefined;
 }
 
@@ -270,7 +271,7 @@ export class BatchMailService {
               Interview,
               { id: recipient.interviewId },
               {
-                isSent: true,
+                sendMail: recipient.candidateStatus,
                 actionToken: token,
                 tokenUsed: false,
               },

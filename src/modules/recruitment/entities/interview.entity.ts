@@ -1,7 +1,7 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
-import { InterviewStatus } from '../../../common/constants/status.enum';
+import { CandidateStatus, InterviewStatus } from '../../../common/constants/status.enum';
 import { Candidate } from './candidate.entity';
 import { JobPosition } from './job-position.entity';
 
@@ -62,8 +62,16 @@ export class Interview extends BaseEntity {
   })
   status!: InterviewStatus;
 
-  @Column({ name: 'is_sent', default: false })
-  isSent!: boolean;
+  // @Column({ name: 'is_sent', default: false })
+  // isSent!: boolean;
+
+  @Column({
+    name: 'send_mail',
+    type: 'enum',
+    enum: CandidateStatus,
+    nullable: true,
+  })
+  sendMail!: CandidateStatus | null;
 
   @Column({ nullable: true })
   result!: string; // passed, failed
